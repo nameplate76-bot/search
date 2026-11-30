@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261130-v391';
+  const BUILD='20261130-v392';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -3569,13 +3569,16 @@ function siteTemplateContractCompleted(values){
 function siteContractPairMatches(values,contract,progress){const a=String(values?.[contract-1]??'').trim().replace(/,/g,''),b=String(values?.[progress-1]??'').trim().replace(/,/g,'');return a!==''&&b!==''&&Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Number(a)===Number(b)}
 function siteContractPairDiffers(values,contract,progress){const a=String(values?.[contract-1]??'').trim().replace(/,/g,''),b=String(values?.[progress-1]??'').trim().replace(/,/g,'');return a!==''&&b!==''&&Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Number(a)!==Number(b)}
 function siteTemplateHasContractCountMismatch(values){return siteContractPairDiffers(values,10,11)||siteContractPairDiffers(values,12,13)}
-// V391: 한쪽 계약·진행은 다르고 다른 쪽은 일치할 때만 계약관련 메모를 승계합니다.
+// V392: 성능점검·유지관리 계약/진행 수치가 모두 유효하고 최소 한 쌍이 다르면 메모를 승계합니다.
+// 허용: 성능 불일치/유지 일치, 성능 일치/유지 불일치, 양쪽 모두 불일치.
 function siteTemplateShouldCopyContractMemo(values){
  const performanceDiffers=siteContractPairDiffers(values,10,11);
  const performanceMatches=siteContractPairMatches(values,10,11);
  const maintenanceDiffers=siteContractPairDiffers(values,12,13);
  const maintenanceMatches=siteContractPairMatches(values,12,13);
- return (performanceDiffers&&maintenanceMatches)||(performanceMatches&&maintenanceDiffers);
+ return (performanceDiffers||performanceMatches)
+  &&(maintenanceDiffers||maintenanceMatches)
+  &&(performanceDiffers||maintenanceDiffers);
 }
 function siteTemplateDateEligible(values){return siteContractPairMatches(values,10,11)||siteContractPairMatches(values,12,13)}
 function siteContractProgressComplete(){return siteTemplateDateEligible(siteEditValues)}
