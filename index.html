@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261125-v390';
+  const BUILD='20261130-v391';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -3569,6 +3569,14 @@ function siteTemplateContractCompleted(values){
 function siteContractPairMatches(values,contract,progress){const a=String(values?.[contract-1]??'').trim().replace(/,/g,''),b=String(values?.[progress-1]??'').trim().replace(/,/g,'');return a!==''&&b!==''&&Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Number(a)===Number(b)}
 function siteContractPairDiffers(values,contract,progress){const a=String(values?.[contract-1]??'').trim().replace(/,/g,''),b=String(values?.[progress-1]??'').trim().replace(/,/g,'');return a!==''&&b!==''&&Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Number(a)!==Number(b)}
 function siteTemplateHasContractCountMismatch(values){return siteContractPairDiffers(values,10,11)||siteContractPairDiffers(values,12,13)}
+// V391: 한쪽 계약·진행은 다르고 다른 쪽은 일치할 때만 계약관련 메모를 승계합니다.
+function siteTemplateShouldCopyContractMemo(values){
+ const performanceDiffers=siteContractPairDiffers(values,10,11);
+ const performanceMatches=siteContractPairMatches(values,10,11);
+ const maintenanceDiffers=siteContractPairDiffers(values,12,13);
+ const maintenanceMatches=siteContractPairMatches(values,12,13);
+ return (performanceDiffers&&maintenanceMatches)||(performanceMatches&&maintenanceDiffers);
+}
 function siteTemplateDateEligible(values){return siteContractPairMatches(values,10,11)||siteContractPairMatches(values,12,13)}
 function siteContractProgressComplete(){return siteTemplateDateEligible(siteEditValues)}
 function updateContractDateHelp(root=$('siteEditFields')){const show=siteTemplateDatesEnabled||siteContractProgressComplete();root?.querySelectorAll('.contractDateHelp').forEach(el=>el.classList.toggle('hidden',!show))}
@@ -4114,6 +4122,19 @@ async function applySiteTemplate(sourceId,options={}){
  const contractExcluded=siteTemplateContractCompleted(original),contractDateEligible=siteTemplateDateEligible(original);
  const hasContractCountMismatch=siteTemplateHasContractCountMismatch(original);
  const moneyExcluded=canCreateMoney()&&!hasContractCountMismatch&&siteTemplateMoneyExcluded(targetName||sourceName,sourceName,original);
+ // 관리자가 신규 현장을 등록할 때만 별도 테이블에 있는 계약관련 메모를 조회합니다.
+ // 기존 137열 데이터와 원본 현장 메모는 수정하지 않습니다.
+ const copyContractMemo=isAdmin()&&siteTemplateShouldCopyContractMemo(original);
+ let copiedContractMemo='';
+ if(copyContractMemo){
+  const {data:memoRow,error:memoError}=await sb.from('staff_site_contract_memos')
+   .select('memo').eq('source_id',Number(sourceId)).maybeSingle();
+  if(memoError)throw new Error('원본 현장의 계약관련 메모 조회 실패: '+memoError.message);
+  copiedContractMemo=String(memoRow?.memo??'');
+ }
+ siteContractMemo=copiedContractMemo;
+ siteContractMemoLoadError='';
+ siteContractMemoRequestedId=0;
  siteEditValues=vals.slice(0,137).map((v,i)=>normalizeCell(v,i+1));siteTemplateDatesEnabled=contractDateEligible;
   clearSiteTemplateWorkValues();
   // 계약·진행 횟수 중 하나라도 불일치하면 보고서 관련 메모만 원본에서 가져옵니다.
@@ -4128,14 +4149,14 @@ async function applySiteTemplate(sourceId,options={}){
   const relatedSn=nextRelatedSiteSn(sourceSn);if(relatedSn)siteEditValues[0]=relatedSn;else if(keepSn&&currentSn)siteEditValues[0]=currentSn;
   $('siteFormPhone').value=formatPhoneList(response.data.client_phone??data?.client_phone??'');$('siteFormEmail').value=response.data.client_email??data?.client_email??'';$('siteFormAddress').value=data?.site_address||'';$('siteAddressQuery').value=data?.site_address||'';$('siteFormAddressDetail').value='';$('siteFormAddress2').value='';$('siteFormAddress2Detail').value='';$('siteAddress2Query').value='';setSiteAddressMode('search');syncRegionFromSiteAddress();
   if(mobileCreatePages()&&options.fromSearch)siteEditGroupIndex=0;hideSiteNameSuggestions();renderSiteEditTabs();renderSiteEditFields();
-  const copiedName=String(data?.site_name||'');const contractNote=contractExcluded?' 성능점검과 유지관리 모두 완료되어 계약·진행 등 6개 항목은 비웠습니다.':' 계약·진행 등 6개 항목과 제출 수량 5개 항목을 원본과 동일하게 불러왔습니다.';const moneyNote=canCreateMoney()?(moneyExcluded?' 동일 현장의 계약·진행 완료 조건에 해당하여 계약 관련 금액은 비웠습니다.':' 원본의 계약 관련 금액을 불러왔습니다.'):'';
+  const copiedName=String(data?.site_name||'');const contractNote=contractExcluded?' 성능점검과 유지관리 모두 완료되어 계약·진행 등 6개 항목은 비웠습니다.':' 계약·진행 등 6개 항목과 제출 수량 5개 항목을 원본과 동일하게 불러왔습니다.';const moneyNote=canCreateMoney()?(moneyExcluded?' 동일 현장의 계약·진행 완료 조건에 해당하여 계약 관련 금액은 비웠습니다.':' 원본의 계약 관련 금액을 불러왔습니다.'):'';const memoNote=copyContractMemo?(copiedContractMemo?' 조건에 해당하여 계약관련 메모도 함께 불러왔습니다.':' 조건에 해당하지만 원본 계약관련 메모는 비어 있습니다.'):' 계약관련 메모는 복사 조건에 해당하지 않아 비웠습니다.';
   if(options.fromSearch){
    renderSelectedSiteTemplate({source_id:Number(sourceId),site_name:copiedName,sn:sourceSn,region:data?.region||'',report_grade:data?.report_grade||''},relatedSn?siteEditValues[0]:'');
    $('siteEditHint').textContent=`유사 현장 “${copiedName}” 정보를 불러왔습니다. 원본 S/N ${sourceSn||'-'}을 기준으로 신규 S/N ${siteEditValues[0]||'-'}을 설정했습니다. 필요한 내용을 수정한 뒤 저장하면 새 현장으로 추가됩니다.`;
-   notify($('siteEditMsg'),'현장정보를 불러왔습니다. 접수·점검·작성·제본 이력과 문서작성 매출은 초기화했습니다.'+contractNote+moneyNote+' 새 내용을 입력한 뒤 신규등록하세요.',true);
+   notify($('siteEditMsg'),'현장정보를 불러왔습니다. 접수·점검·작성·제본 이력과 문서작성 매출은 초기화했습니다.'+contractNote+moneyNote+memoNote+' 새 내용을 입력한 뒤 신규등록하세요.',true);
   }else{
    $('siteEditHint').textContent=`기존 현장 “${copiedName}” 정보를 복사했습니다. S/N을 포함해 필요한 항목을 수정한 뒤 저장하면 새 현장으로 추가됩니다.`;
-   notify($('siteEditMsg'),'현장정보를 복사하고 접수·점검·작성·제본 이력과 문서작성 매출을 초기화했습니다.'+contractNote+moneyNote+' 새 내용을 입력한 뒤 저장하세요.',true);
+   notify($('siteEditMsg'),'현장정보를 복사하고 접수·점검·작성·제본 이력과 문서작성 매출을 초기화했습니다.'+contractNote+moneyNote+memoNote+' 새 내용을 입력한 뒤 저장하세요.',true);
   }
  }catch(e){notify($('siteEditMsg'),'기존 현장정보 불러오기 실패: '+e.message)}
 }
