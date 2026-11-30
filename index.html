@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261130-v393';
+  const BUILD='20261130-v394';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -595,33 +595,14 @@ main{max-width:1800px;margin:auto;padding:24px}.pageTitle{gap:24px;align-items:c
 .siteContractMemoDetailCard{min-width:0}
 .siteContractMemoDetailCard b{display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;line-height:1.55}
 </style>
-<style id="v393-contract-period-color">
-/* 동일 현장명(괄호 구분 제외)과 계약 시작/종료가 같은 행은 동일 배경색 */
-tr[data-contract-period-color="0"] > td{background-color:#fff1db!important}
-tr[data-contract-period-color="0"]:hover > td{background-color:#fff1db!important;filter:brightness(.975)}
-tr[data-contract-period-color="1"] > td{background-color:#e3f2ff!important}
-tr[data-contract-period-color="1"]:hover > td{background-color:#e3f2ff!important;filter:brightness(.975)}
-tr[data-contract-period-color="2"] > td{background-color:#eaf5dd!important}
-tr[data-contract-period-color="2"]:hover > td{background-color:#eaf5dd!important;filter:brightness(.975)}
-tr[data-contract-period-color="3"] > td{background-color:#f6e8ff!important}
-tr[data-contract-period-color="3"]:hover > td{background-color:#f6e8ff!important;filter:brightness(.975)}
-tr[data-contract-period-color="4"] > td{background-color:#ffe7ec!important}
-tr[data-contract-period-color="4"]:hover > td{background-color:#ffe7ec!important;filter:brightness(.975)}
-tr[data-contract-period-color="5"] > td{background-color:#e1f6f0!important}
-tr[data-contract-period-color="5"]:hover > td{background-color:#e1f6f0!important;filter:brightness(.975)}
-tr[data-contract-period-color="6"] > td{background-color:#fff5cf!important}
-tr[data-contract-period-color="6"]:hover > td{background-color:#fff5cf!important;filter:brightness(.975)}
-tr[data-contract-period-color="7"] > td{background-color:#e9edff!important}
-tr[data-contract-period-color="7"]:hover > td{background-color:#e9edff!important;filter:brightness(.975)}
-/* 모바일 카드 또한 동일 계약 기간에 따라 구분 */
-article[data-contract-period-color="0"]{background-color:#fff1db!important}
-article[data-contract-period-color="1"]{background-color:#e3f2ff!important}
-article[data-contract-period-color="2"]{background-color:#eaf5dd!important}
-article[data-contract-period-color="3"]{background-color:#f6e8ff!important}
-article[data-contract-period-color="4"]{background-color:#ffe7ec!important}
-article[data-contract-period-color="5"]{background-color:#e1f6f0!important}
-article[data-contract-period-color="6"]{background-color:#fff5cf!important}
-article[data-contract-period-color="7"]{background-color:#e9edff!important}
+<style id="v394-contract-period-color">
+/* V394: 동일 현장/계약기간 그룹은 같은 색상, 다음 그룹은 흰색과 연한 파란색 교대 */
+tr[data-contract-period-color="0"] > td{background-color:#ffffff!important}
+tr[data-contract-period-color="1"] > td{background-color:#e5f1ff!important}
+tr[data-contract-period-color="0"]:hover > td{background-color:#f4f8ff!important}
+tr[data-contract-period-color="1"]:hover > td{background-color:#d9eaff!important}
+article[data-contract-period-color="0"]{background-color:#ffffff!important}
+article[data-contract-period-color="1"]{background-color:#e5f1ff!important}
 </style>
 </head>
 <body>
@@ -3064,8 +3045,7 @@ function printSiteSearchResults(){
  const title='현장 검색 결과';
  openListPrintFrame(buildPortalListPrintHtml({title,details,columns,rows}),title);
 }
-/* V393: 같은 원현장 + 같은 계약기간은 동일 색상, 다른 계약기간은 다른 색상 */
-const CONTRACT_PERIOD_COLORS=['#fff1db','#e3f2ff','#eaf5dd','#f6e8ff','#ffe7ec','#e1f6f0','#fff5cf','#e9edff'];
+/* V394: 현장명(괄호 제외) 및 계약기간 기준으로 같은 그룹을 구분합니다. */
 let contractPeriodLookup=new Map();
 function contractPeriodNormalizeName(name){
  return String(name??'').replace(/\([^)]*\)|（[^）]*）/g,'').replace(/\s+/g,'').trim().toLocaleLowerCase('ko-KR');
@@ -3078,7 +3058,7 @@ function contractPeriodDate(value){
  return '';
 }
 function contractPeriodRowInfo(r){
- if(!r)return null;
+ if(!r||typeof r!=='object')return null;
  const id=Number(r.source_id)||0;
  const fallback=contractPeriodLookup.get(id)||null;
  const name=contractPeriodNormalizeName(r.site_name||r.site||fallback?.site_name);
@@ -3090,23 +3070,27 @@ function contractPeriodRowInfo(r){
 }
 function contractPeriodColors(rows){
  contractPeriodLookup=new Map();
- for(const row of [...(Array.isArray(searchSourceRows)?searchSourceRows:[]),...(Array.isArray(lastSites)?lastSites:[])]){if(row?.source_id)contractPeriodLookup.set(Number(row.source_id),row)}
- const groups=new Map();
- for(const r of rows){const x=contractPeriodRowInfo(r);if(!x)continue;
-  if(!groups.has(x.name))groups.set(x.name,new Map());
-  const m=groups.get(x.name);m.set(x.key,(m.get(x.key)||0)+1);
+ for(const row of [...(Array.isArray(searchSourceRows)?searchSourceRows:[]),...(Array.isArray(lastSites)?lastSites:[])]){
+  if(row?.source_id)contractPeriodLookup.set(Number(row.source_id),row);
  }
- const result=new Map();
- for(const [name,keys] of groups){
-  const count=[...keys.values()].reduce((a,b)=>a+b,0);if(count<2)continue;
-  const sorted=[...keys.keys()].sort((a,b)=>a.localeCompare(b,'ko'));
-  sorted.forEach((key,i)=>result.set(key,(i+Array.from(name).reduce((v,ch)=>(v*31+ch.codePointAt(0))%CONTRACT_PERIOD_COLORS.length,0))%CONTRACT_PERIOD_COLORS.length));
+ if(!Array.isArray(rows)||!rows.length)return new Map();
+ const count=new Map(),ordered=[];
+ for(const r of rows){const info=contractPeriodRowInfo(r);if(!info)continue;
+  if(!count.has(info.key))ordered.push(info.key);
+  count.set(info.key,(count.get(info.key)||0)+1);
  }
- return result;
+ const palette=new Map();let groupIndex=0;
+ for(const key of ordered){
+  if(count.get(key)<2)continue; // 단독 현장은 기존 줄무늬를 유지
+  palette.set(key,groupIndex%2);groupIndex++;
+ }
+ return palette;
 }
 function contractPeriodRowAttr(r,palette){
- const info=contractPeriodRowInfo(r),color=info&&palette.get(info.key);
- return color===undefined?'':` data-contract-period-color="${color}" title="같은 현장 · 계약기간 ${info.start} ~ ${info.end}"`;
+ const info=contractPeriodRowInfo(r);
+ if(!info||!(palette instanceof Map)||!palette.has(info.key))return '';
+ const color=palette.get(info.key);
+ return ` data-contract-period-color="${color}" title="같은 현장 · 계약기간 ${info.start} ~ ${info.end}"`;
 }
 
 function renderSites(){
@@ -3119,7 +3103,7 @@ function renderSites(){
  const desktop=window.matchMedia('(min-width: 801px)').matches;
  if(desktop){
    ensureSiteListColumnOrder();
-   const sorted=sortedSiteRows(filtered),visible=siteResultsArePaged()?siteFilterPageRowsFor(sorted):sorted.slice(0,600),contractColorMap=contractPeriodColors(filtered);
+   const sorted=sortedSiteRows(filtered),visible=siteResultsArePaged()?siteFilterPageRowsFor(sorted):sorted.slice(0,600),contractColorMap=contractPeriodColors(sorted);
    const selectHead=isAdmin()?'<th class="center siteSelectCol"><input type="checkbox" data-site-select-master aria-label="현재 표시된 현장 전체선택"></th>':'';
    const rows=visible.map((r,i)=>`<tr class="siteListRow"${contractPeriodRowAttr(r,contractColorMap)} data-detail="${r.source_id}" tabindex="0" aria-label="${esc(r.site_name)} 상세조회">${isAdmin()?`<td class="center siteSelectCol"><input type="checkbox" class="siteRowCheck" data-site-select="${r.source_id}" aria-label="${esc(r.site_name)} 선택"></td>`:''}${siteListColumnOrder.map(key=>siteListCellHtml(r,key,i+(siteResultsArePaged()?(siteFilterPage-1)*siteFilterPageSize:0))).join('')}</tr>`).join('');
    const headers=siteListColumnOrder.map(siteListHeaderHtml).join('');
@@ -3137,7 +3121,7 @@ function renderSites(){
    scheduleTableColumnResize(siteTable,'search-v73');setTimeout(()=>scheduleSiteFreezeLayout(siteTable),80);
    return;
  }
- const sortedMobile=sortedSiteRows(filtered),visible=siteResultsArePaged()?siteFilterPageRowsFor(sortedMobile):sortedMobile.slice(0,600),contractColorMap=contractPeriodColors(filtered);
+ const sortedMobile=sortedSiteRows(filtered),visible=siteResultsArePaged()?siteFilterPageRowsFor(sortedMobile):sortedMobile.slice(0,600),contractColorMap=contractPeriodColors(sortedMobile);
  root.innerHTML=filterToolbar+siteSelectionBarHtml(visible)+(filtered.length?'':'<div class="siteCard">필터 조건에 맞는 현장이 없습니다. 필터를 변경하거나 해제하세요.</div>')+visible.map((r,i)=>{
   const fieldsHtml=orderDisplayDateFields(displayFields.map(displayFieldByLabel).filter(f=>f&&(!f.financial||canViewMoney())&&(!f.prop||canViewSchedule()))).map(meta=>{const v=meta.prop?inspectionDateDisplay(r[meta.prop]||''):siteFieldDisplayValue(r,meta),ended=Number(meta.col)===4&&siteInspectionEnded(r);return `<div class="${ended?'siteNameEnded':''}"><span>${esc(siteCompactFieldLabel(meta,'search'))}</span><b>${esc(v||'-')}</b></div>`}).join('');
   const manual=Number(r.excel_row)<0?'<span class="tag directTag">직접등록</span>':'';
@@ -4488,7 +4472,7 @@ let suppressUnwrittenSortClick=false;
 function unwrittenOrderStorageKey(){return `staff_unwritten_column_order:${me?.id||'guest'}`}
 function unwrittenSortStorageKey(){return `staff_unwritten_sort:${me?.id||'guest'}`}
 function ensureUnwrittenColumnOrder(){
- const selected=sanitizeUnwrittenDisplayFields(unwrittenDisplayFields),contractColorMap=contractPeriodColors(filtered);
+ const selected=sanitizeUnwrittenDisplayFields(unwrittenDisplayFields);
  const valid=['no',...selected,'actions'];
  if(!unwrittenColumnOrder.length){
   try{const saved=JSON.parse(localStorage.getItem(unwrittenOrderStorageKey())||'null');if(Array.isArray(saved))unwrittenColumnOrder=saved.filter(k=>valid.includes(k))}catch(e){}
@@ -4829,7 +4813,7 @@ function renderUnwrittenList(){
  const root=$('unwrittenList');if(!filtered.length){const empty=unwrittenListMode==='over14'?'파일접수 후 14일 이상 경과한 미작성 현장이 없습니다.':unwrittenListMode==='over30'?'파일접수 후 30일 이상 경과한 미작성 현장이 없습니다.':'해당 담당자의 미작성 보고서가 없습니다.';root.innerHTML=`<div class="emptyDashboard">${empty}</div>`;unwrittenPrintSelection.sync({pruneMissing:true});return}
  if(desktop){
    ensureUnwrittenColumnOrder();
-   const sorted=sortedUnwrittenRows(filtered),contractColorMap=contractPeriodColors(filtered);
+   const sorted=sortedUnwrittenRows(filtered),contractColorMap=contractPeriodColors(sorted);
    const selectHead='<th scope="col" class="center siteSelectCol uw-col-select" data-resize-key="unwritten-select" aria-label="인쇄 선택"></th>';
    const headers=selectHead+unwrittenColumnOrder.map(unwrittenHeaderHtml).join('');
    const rows=sorted.map((r,i)=>`<tr class="unwrittenRow"${contractPeriodRowAttr(r,contractColorMap)} data-report-detail="${r.source_id}"><td class="center siteSelectCol uw-col-select">${listPrintCheckboxHtml(r)}</td>${unwrittenColumnOrder.map(key=>unwrittenCellHtml(r,key,i)).join('')}</tr>`).join('');
