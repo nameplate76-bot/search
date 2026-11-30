@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261130-v394';
+  const BUILD='20261130-v395';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -595,14 +595,22 @@ main{max-width:1800px;margin:auto;padding:24px}.pageTitle{gap:24px;align-items:c
 .siteContractMemoDetailCard{min-width:0}
 .siteContractMemoDetailCard b{display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;line-height:1.55}
 </style>
-<style id="v394-contract-period-color">
-/* V394: 동일 현장/계약기간 그룹은 같은 색상, 다음 그룹은 흰색과 연한 파란색 교대 */
-tr[data-contract-period-color="0"] > td{background-color:#ffffff!important}
-tr[data-contract-period-color="1"] > td{background-color:#e5f1ff!important}
+<style id="v395-contract-period-color">
+/* V395: 각 목록의 그룹 순서대로 흰색/연한 파란색만 사용, 전체 셀(현장명 포함) 통일 */
+tr[data-contract-period-color="0"] > td{background:#ffffff!important;background-color:#ffffff!important}
+tr[data-contract-period-color="1"] > td{background:#e7f1ff!important;background-color:#e7f1ff!important}
 tr[data-contract-period-color="0"]:hover > td{background-color:#f4f8ff!important}
-tr[data-contract-period-color="1"]:hover > td{background-color:#d9eaff!important}
+tr[data-contract-period-color="1"]:hover > td{background-color:#daeaff!important}
+tr[data-contract-period-color] > td.siteNameCell strong,
+tr[data-contract-period-color] > td.uw-col-site_name strong,
+tr[data-contract-period-color] > td .assignmentSiteOpen,
+tr[data-contract-period-color] > td .siteNameCell strong{background:transparent!important;background-color:transparent!important;box-shadow:none!important}
 article[data-contract-period-color="0"]{background-color:#ffffff!important}
-article[data-contract-period-color="1"]{background-color:#e5f1ff!important}
+article[data-contract-period-color="1"]{background-color:#e7f1ff!important}
+@media print{
+ tr[data-contract-period-color="0"] > td{background-color:#ffffff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ tr[data-contract-period-color="1"] > td{background-color:#e7f1ff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -3045,7 +3053,7 @@ function printSiteSearchResults(){
  const title='현장 검색 결과';
  openListPrintFrame(buildPortalListPrintHtml({title,details,columns,rows}),title);
 }
-/* V394: 현장명(괄호 제외) 및 계약기간 기준으로 같은 그룹을 구분합니다. */
+/* V395: 전 메뉴에서 동일한 행 색상 규칙을 사용합니다. */
 let contractPeriodLookup=new Map();
 function contractPeriodNormalizeName(name){
  return String(name??'').replace(/\([^)]*\)|（[^）]*）/g,'').replace(/\s+/g,'').trim().toLocaleLowerCase('ko-KR');
@@ -3069,28 +3077,29 @@ function contractPeriodRowInfo(r){
  return {name,key:name+'|'+start+'|'+end,start,end};
 }
 function contractPeriodColors(rows){
+ // 조회 화면 별로 동일한 계약 그룹을 같은 색으로 묶고 그룹이 바뀔 때 교대합니다.
+ // 계약일이 없는 단독 현장도 색을 부여하여 기존 줄무늬와 충돌하지 않게 합니다.
  contractPeriodLookup=new Map();
  for(const row of [...(Array.isArray(searchSourceRows)?searchSourceRows:[]),...(Array.isArray(lastSites)?lastSites:[])]){
   if(row?.source_id)contractPeriodLookup.set(Number(row.source_id),row);
  }
- if(!Array.isArray(rows)||!rows.length)return new Map();
- const count=new Map(),ordered=[];
- for(const r of rows){const info=contractPeriodRowInfo(r);if(!info)continue;
-  if(!count.has(info.key))ordered.push(info.key);
-  count.set(info.key,(count.get(info.key)||0)+1);
- }
- const palette=new Map();let groupIndex=0;
- for(const key of ordered){
-  if(count.get(key)<2)continue; // 단독 현장은 기존 줄무늬를 유지
-  palette.set(key,groupIndex%2);groupIndex++;
+ const palette=new Map();
+ if(!Array.isArray(rows))return palette;
+ let nextColor=0,anonymous=0;
+ const seen=new Map();
+ for(const r of rows){
+  const info=contractPeriodRowInfo(r);
+  const key=info?.key||`__unmatched__${Number(r?.source_id)||++anonymous}`;
+  if(!seen.has(key)){seen.set(key,nextColor);nextColor=1-nextColor;}
+  if(r&&typeof r==='object')palette.set(r,seen.get(key));
  }
  return palette;
 }
 function contractPeriodRowAttr(r,palette){
+ if(!r||!(palette instanceof Map)||!palette.has(r))return '';
+ const color=palette.get(r);
  const info=contractPeriodRowInfo(r);
- if(!info||!(palette instanceof Map)||!palette.has(info.key))return '';
- const color=palette.get(info.key);
- return ` data-contract-period-color="${color}" title="같은 현장 · 계약기간 ${info.start} ~ ${info.end}"`;
+ return ` data-contract-period-color="${color}"${info?` title="같은 현장 · 계약기간 ${info.start} ~ ${info.end}"`:''}`;
 }
 
 function renderSites(){
@@ -5507,7 +5516,7 @@ function printSalesReport(){
   td.classList.add('printTotalNumber');
   td.style.fontSize=len>=14?'5.2pt':len>=12?'5.7pt':len>=10?'6.3pt':'7pt';
  });
- w.document.open();w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:10mm 8mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,'Malgun Gothic',sans-serif;color:#111}h1{text-align:center;font-size:15pt;margin:0 0 6mm}.salesReportTable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt}.salesReportTable thead{display:table-header-group}.salesReportTable tr{break-inside:avoid;page-break-inside:avoid}.salesReportTable th{background:#0877bd!important;color:#fff!important;font-weight:900;text-align:center;border:1px solid #fff;padding:5px 3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable td{border:1px solid #aeb7c2;padding:5px 3px;vertical-align:middle;word-break:break-word}.salesReportTable td.num{text-align:right}.salesReportTable td.center{text-align:center}.salesReportTable .totalrow td{font-weight:900;background:#0877bd!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable .totalrow td.num,.salesReportTable .totalrow td:last-child{background:#fff!important;color:#111!important}.salesReportTable .totalrow td.printTotalNumber{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;letter-spacing:-.15px;padding-left:1px!important;padding-right:2px!important;font-variant-numeric:tabular-nums;line-height:1.05}.salesReportTable .salesDone{color:#a7adb5}.salesReportTable .emptyrow{text-align:center;color:#68768a;padding:20px}</style></head><body><h1>${esc(title)}</h1>${printTable.outerHTML}</body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),300);
+ w.document.open();w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:10mm 8mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,'Malgun Gothic',sans-serif;color:#111}h1{text-align:center;font-size:15pt;margin:0 0 6mm}.salesReportTable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt}.salesReportTable thead{display:table-header-group}.salesReportTable tr{break-inside:avoid;page-break-inside:avoid}.salesReportTable th{background:#0877bd!important;color:#fff!important;font-weight:900;text-align:center;border:1px solid #fff;padding:5px 3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable td{border:1px solid #aeb7c2;padding:5px 3px;vertical-align:middle;word-break:break-word}.salesReportTable tbody tr[data-contract-period-color="0"]>td{background-color:#ffffff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable tbody tr[data-contract-period-color="1"]>td{background-color:#e7f1ff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable td.num{text-align:right}.salesReportTable td.center{text-align:center}.salesReportTable .totalrow td{font-weight:900;background:#0877bd!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable .totalrow td.num,.salesReportTable .totalrow td:last-child{background:#fff!important;color:#111!important}.salesReportTable .totalrow td.printTotalNumber{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;letter-spacing:-.15px;padding-left:1px!important;padding-right:2px!important;font-variant-numeric:tabular-nums;line-height:1.05}.salesReportTable .salesDone{color:#a7adb5}.salesReportTable .emptyrow{text-align:center;color:#68768a;padding:20px}</style></head><body><h1>${esc(title)}</h1>${printTable.outerHTML}</body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
 function workbookImportNumber(value,label){
  if(value===null||value===undefined||String(value).trim()==='')return null;
