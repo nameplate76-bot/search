@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261130-v395';
+  const BUILD='20261130-v396';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -87,6 +87,16 @@
 .boardNoticePrintHeading h3{flex:1 1 350px;margin-top:0}
 .boardNoticePrintHeading .boardPrintNotice{flex-shrink:0;min-width:110px;white-space:nowrap}
 @media(max-width:650px){.boardNoticePrintHeading h3{flex-basis:100%}.boardNoticePrintHeading .boardPrintNotice{margin-left:auto}}
+
+/* V396: 모바일 관리자 보고서 지표는 줄어들거나 가려지지 않도록 유지 */
+@media(max-width:700px){
+ #adminOverview .adminOverviewGroups{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ #adminOverview .adminOverviewGroup{display:block!important;min-width:0!important;width:100%!important;box-sizing:border-box}
+ #adminOverview .adminOverviewCards.report{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #adminOverview .adminOverviewCards.report>.adminOverviewCard{display:flex!important;min-width:0!important;min-height:107px;white-space:normal;overflow-wrap:anywhere}
+ #adminOverview .adminOverviewCards.report>.adminOverviewCard:last-child{grid-column:1/-1}
+ #adminOverview .adminOverviewCards.report strong{font-size:25px;line-height:1.2}
+}
 </style><style id="bundled-schedule-contact-style">
 /* V155: 일정 상세의 연락처 조회 전용 영역 */
 .scheduleContactPanel{background:#f7faff;border:1px solid #d5e2f4;border-radius:10px;padding:12px;min-width:0}
@@ -1398,7 +1408,7 @@ root.createStaffSchedule=function(deps){
  function move(delta){let y=year,m=month;if(mode==='annual'||(mode==='dashboard'&&dashboardPeriod==='annual'))y+=delta;else{m+=delta;if(m===0){m=12;y--}if(m===13){m=1;y++}}if(y<2000||y>2050)return;year=y;month=m;return load()}
  return {open,load,clear,refreshEmployeeDirectory(){employeeRecords=Array.isArray(deps.employeeOptions?.())?deps.employeeOptions():employeeRecords;if(initialized)render()},openRecord(row){if(!row||!deps.access().view)return;edit(row)}};
 };})(typeof window!=='undefined'?window:globalThis);
-</script><script src="monthly-inspection.js?v=20261123-v387"></script><script id="bundled-app-js" data-build="V390">(()=>{'use strict';
+</script><script src="monthly-inspection.js?v=20261123-v387"></script><script id="bundled-app-js" data-build="V396">(()=>{'use strict';
 const cfg=window.STAFF_APP_CONFIG, schema=window.STAFF_FIELD_SCHEMA;
 const sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), money=n=>(Number(n||0)).toLocaleString('ko-KR')+'원';
@@ -2534,7 +2544,7 @@ async function loadAdminOverview(){
  if(!isAdmin()||activePageName()!=='home')return;
  const seq=++adminOverviewSeq,account=me?.id,live=()=>seq===adminOverviewSeq&&account===me?.id&&isAdmin()&&activePageName()==='home';
  const ids=['adminPlanMissing','adminInspectorMissing','adminMonthPlanned','adminWeekPlanned','adminTodayPlanned','adminReportUnassigned','adminReportAssigned','adminReportOver14'];
- ids.forEach(id=>$(id).textContent='…');$('adminOverviewStatus').textContent='점검·보고서 현황을 조회하고 있습니다.';
+ ids.forEach(id=>{const el=$(id);if(el)el.textContent='…'});$('adminOverviewStatus').textContent='점검·보고서 현황을 조회하고 있습니다.';
  adminOverviewInspectionRows=null;adminOverviewInspectionAccount=null;
  adminOverviewStartLoading(seq);
  const today=adminSeoulDay(),[year,month,day]=today.split('-').map(Number);
@@ -4380,14 +4390,28 @@ function renderUnwrittenDashboardSummary(){
 }
 async function loadUnwrittenDashboard(force=false){
  if(!canViewUnwritten())return false;
- await loadEmployeeDirectory().catch(()=>[]);
- if(!force&&unwrittenCacheReady&&cacheFresh(unwrittenLoadedAt)){renderUnwrittenDashboardSummary();return true}
- if(unwrittenLoadPromise&&!force)return unwrittenLoadPromise;
+ // V396: 메인 대시보드에서는 건수만 필요합니다. 모바일에서 숨겨진 대형 목록까지
+ // 생성하면 메모리/렌더링 부담으로 세 보고서 KPI가 갱신되지 않을 수 있습니다.
+ const showingUnwritten=()=>activePageName()==='unwritten';
+ if(showingUnwritten())await loadEmployeeDirectory().catch(()=>[]);
+ if(!force&&unwrittenCacheReady&&cacheFresh(unwrittenLoadedAt)){
+  if(showingUnwritten())renderUnwrittenDashboardSummary();
+  return true;
+ }
+ if(unwrittenLoadPromise&&!force){
+  const result=await unwrittenLoadPromise;
+  if(result&&showingUnwritten())renderUnwrittenDashboardSummary();
+  return result;
+ }
  const request=++unwrittenRequestSeq,account=me?.id;
  const current=()=>request===unwrittenRequestSeq&&account===me?.id&&canViewUnwritten();
  const summary=$('unwrittenSummary'),owners=$('unwrittenOwners'),list=$('unwrittenList');
- if(summary)summary.innerHTML='<div class="dashLoading">미작성 현황을 불러오는 중...</div>';if(owners)owners.innerHTML='';if(list)list.innerHTML='';
- unwrittenPrintSelection.sync();
+ if(showingUnwritten()){
+  if(summary)summary.innerHTML='<div class="dashLoading">미작성 현황을 불러오는 중...</div>';
+  if(owners)owners.innerHTML='';
+  if(list)list.innerHTML='';
+  unwrittenPrintSelection.sync();
+ }
  unwrittenLoadPromise=(async()=>{try{
   const [rows,exemptions,specialRows]=await Promise.all([
    fetchPaged('staff_unwritten_fast','*',q=>q.order('excel_row',{ascending:true}).order('source_id',{ascending:true})),
@@ -4419,8 +4443,13 @@ async function loadUnwrittenDashboard(force=false){
   }
   unwrittenSourceRows=[...byId.values()].sort((a,b)=>(Number(a.excel_row)||0)-(Number(b.excel_row)||0));
   unwrittenRows=unwrittenSourceRows.filter(r=>!exemptIds.has(Number(r.source_id)));
-  unwrittenCacheReady=true;unwrittenLoadedAt=Date.now();renderUnwrittenDashboardSummary();return true;
- }catch(e){if(!current())return;summary.innerHTML=`<div class="statusBanner warn">미작성 현황 갱신 실패: ${esc(e.message)} · 새로고침으로 다시 조회해 주세요.</div>`;return false}finally{if(request===unwrittenRequestSeq)unwrittenLoadPromise=null}})();
+  unwrittenCacheReady=true;unwrittenLoadedAt=Date.now();
+  // 대시보드 초기화 중에는 DOM 전체 목록을 렌더링하지 않습니다.
+  if(showingUnwritten())renderUnwrittenDashboardSummary();
+  return true;
+ }catch(e){if(!current())return false;
+  if(showingUnwritten()&&summary)summary.innerHTML=`<div class="statusBanner warn">미작성 현황 갱신 실패: ${esc(e.message)} · 새로고침으로 다시 조회해 주세요.</div>`;
+  return false}finally{if(request===unwrittenRequestSeq)unwrittenLoadPromise=null}})();
  return unwrittenLoadPromise;
 }
 function renderUnwrittenExemptions(){
