@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261202-v397';
+  const BUILD='20261202-v398';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -1423,7 +1423,7 @@ root.createStaffSchedule=function(deps){
  function move(delta){let y=year,m=month;if(mode==='annual'||(mode==='dashboard'&&dashboardPeriod==='annual'))y+=delta;else{m+=delta;if(m===0){m=12;y--}if(m===13){m=1;y++}}if(y<2000||y>2050)return;year=y;month=m;return load()}
  return {open,load,clear,refreshEmployeeDirectory(){employeeRecords=Array.isArray(deps.employeeOptions?.())?deps.employeeOptions():employeeRecords;if(initialized)render()},openRecord(row){if(!row||!deps.access().view)return;edit(row)}};
 };})(typeof window!=='undefined'?window:globalThis);
-</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V397">(()=>{'use strict';
+</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V398">(()=>{'use strict';
 const cfg=window.STAFF_APP_CONFIG, schema=window.STAFF_FIELD_SCHEMA;
 const sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), money=n=>(Number(n||0)).toLocaleString('ko-KR')+'원';
@@ -2531,11 +2531,11 @@ async function login(){
   $('staffDeviceGate').classList.add('hidden');$('staffDeviceGate').replaceChildren();
   notify($('loginMsg'),'로그인 확인 중...',true);
   try{
-    
+    let session;
     if(raw.includes('@')){
       const{data,error}=await sb.auth.signInWithPassword({email:raw,password:pw});
       if(error)throw new Error('ID 또는 비밀번호가 올바르지 않습니다.');
-      user=data.user;
+      session=data?.session;
     }else{
       const res=await fetch(`${cfg.supabaseUrl}/functions/v1/${cfg.loginFunction||'staff-id-login'}`,{
         method:'POST',
@@ -2546,9 +2546,10 @@ async function login(){
       if(!res.ok||!out?.access_token||!out?.refresh_token)throw new Error(out?.error||'ID 또는 비밀번호가 올바르지 않습니다.');
       const{data,error}=await sb.auth.setSession({access_token:out.access_token,refresh_token:out.refresh_token});
       if(error||!data?.user)throw new Error('로그인 세션을 만들지 못했습니다.');
-      user=data.user;
+      session=data?.session;
     }
-    await boot();
+    if(!session)throw new Error('로그인 세션을 만들지 못했습니다.');
+    await enterStaffPortal(session);
   }catch(error){
     await sb.auth.signOut({scope:'local'}).catch(()=>{});
     notify($('loginMsg'),error?.message||'로그인에 실패했습니다. ID와 비밀번호를 확인하세요.');
