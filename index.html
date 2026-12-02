@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261130-v396';
+  const BUILD='20261202-v399';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -622,6 +622,11 @@ article[data-contract-period-color="1"]{background-color:#e7f1ff!important}
  tr[data-contract-period-color="1"] > td{background-color:#e7f1ff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
+<style>
+#staffDeviceGate { margin-top: 12px; }
+#staffDeviceGate input, #staffDeviceGate button { margin: 0 6px 6px 0; }
+.userInfoPermissions [data-staff-device-controls] > *, .userInfoPermissions li > button { margin: 4px; }
+</style>
 </head>
 <body>
 <div id="standaloneNotice" class="standaloneNotice hidden"><strong>Chrome 웹앱 모드로 실행 중입니다.</strong><span>일반 Chrome 탭으로 사용하려면 설치된 ‘현장 검색’ 웹앱을 제거하세요.</span><button id="standaloneHelp">제거 방법</button></div>
@@ -633,7 +638,7 @@ article[data-contract-period-color="1"]{background-color:#e7f1ff!important}
     <label>사원 ID<input id="loginId" autocomplete="username" placeholder="예: kmc01"></label>
     <label>비밀번호<input id="loginPw" type="password" autocomplete="current-password" placeholder="비밀번호" data-enter-native></label>
     <button id="loginBtn" class="primary wide">로그인</button>
-    <div id="loginMsg" class="msg"></div>
+    <div id="loginMsg" class="msg"></div><section id="staffDeviceGate" class="hidden" aria-label="접속 기기 등록"></section>
   </section>
 </div>
 <div id="appView" class="hidden appShell">
@@ -1024,7 +1029,12 @@ function open(ctx){
   finally{clearTimeout(timer);requests.delete(controller)}
  }
  function lock(value){busy=value;dlg.querySelectorAll('[data-refresh],[data-diagnose],button[data-file-id]').forEach(b=>b.disabled=value||saving)}
- async function fileAction(file,view){if(busy)return;const popup=view?window.open('','_blank'):null;if(view&&!popup){status('팝업을 허용한 뒤 열람을 다시 누르세요.');return}if(popup){popup.opener=null;const started=Date.now();popup.document.open();popup.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>보고서를 불러오는 중입니다</title><style>*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{display:grid;place-items:center;padding:20px;background:#f3f6fb;color:#172b45;font-family:Arial,"Malgun Gothic",sans-serif}.loading{position:relative;overflow:hidden;width:min(460px,100%);padding:38px 30px 30px;border:1px solid #d6e1f0;border-radius:16px;background:#fff;text-align:center;box-shadow:0 18px 54px rgba(0,20,60,.16)}.track{position:absolute;top:0;left:0;width:100%;height:5px;overflow:hidden;background:#eaf0f8}.track i{display:block;width:30%;height:100%;background:#2563eb;animation:slide 1.5s ease-in-out infinite}.spinner{width:54px;height:54px;margin:0 auto 20px;border:6px solid #e5edf9;border-top-color:#2563eb;border-right-color:#79a4ff;border-radius:50%;animation:spin 1s linear infinite}h1{margin:0 0 10px;font-size:23px;line-height:1.4;color:#172e54}p{margin:0;color:#526782;font-size:15px;line-height:1.7}small{display:block;margin-top:16px;color:#526782;font-size:13px}@keyframes spin{to{transform:rotate(360deg)}}@keyframes slide{from{transform:translateX(-110%)}to{transform:translateX(350%)}}@media(max-width:600px){.loading{padding:32px 20px 26px}h1{font-size:20px}}@media(prefers-reduced-motion:reduce){.track i,.spinner{animation:none}}</style></head><body><main class="loading" role="status" aria-live="polite"><div class="track" aria-hidden="true"><i></i></div><div class="spinner" aria-hidden="true"></div><h1>보고서를 불러오고 있습니다</h1><p>PDF 파일을 가져오는 중입니다.<br>잠시만 기다려 주세요.</p><small id="elapsed">경과 0초</small></main></body></html>`);popup.document.close();clearInterval(popupLoadingClock);popupLoadingClock=setInterval(()=>{if(!popup.closed){const node=popup.document.getElementById('elapsed');if(node)node.textContent=`경과 ${Math.floor((Date.now()-started)/1000)}초`}},1000)}lock(true);if(view){status('');showPdfLoading()}else status('파일을 불러오는 중입니다.');try{
+ async function fileAction(file,view){if(busy)return;const popup=view?window.open('','_blank'):null;if(view&&!popup){status('팝업을 허용한 뒤 열람을 다시 누르세요.');return}if(popup){popup.opener=null;const started=Date.now();popup.document.open();popup.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>보고서를 불러오는 중입니다</title><style>*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}body{display:grid;place-items:center;padding:20px;background:#f3f6fb;color:#172b45;font-family:Arial,"Malgun Gothic",sans-serif}.loading{position:relative;overflow:hidden;width:min(460px,100%);padding:38px 30px 30px;border:1px solid #d6e1f0;border-radius:16px;background:#fff;text-align:center;box-shadow:0 18px 54px rgba(0,20,60,.16)}.track{position:absolute;top:0;left:0;width:100%;height:5px;overflow:hidden;background:#eaf0f8}.track i{display:block;width:30%;height:100%;background:#2563eb;animation:slide 1.5s ease-in-out infinite}.spinner{width:54px;height:54px;margin:0 auto 20px;border:6px solid #e5edf9;border-top-color:#2563eb;border-right-color:#79a4ff;border-radius:50%;animation:spin 1s linear infinite}h1{margin:0 0 10px;font-size:23px;line-height:1.4;color:#172e54}p{margin:0;color:#526782;font-size:15px;line-height:1.7}small{display:block;margin-top:16px;color:#526782;font-size:13px}@keyframes spin{to{transform:rotate(360deg)}}@keyframes slide{from{transform:translateX(-110%)}to{transform:translateX(350%)}}@media(max-width:600px){.loading{padding:32px 20px 26px}h1{font-size:20px}}@media(prefers-reduced-motion:reduce){.track i,.spinner{animation:none}}</style><style>
+#staffDeviceGate { margin-top: 12px; }
+#staffDeviceGate input, #staffDeviceGate button { margin: 0 6px 6px 0; }
+.userInfoPermissions [data-staff-device-controls] > *, .userInfoPermissions li > button { margin: 4px; }
+</style>
+</head><body><main class="loading" role="status" aria-live="polite"><div class="track" aria-hidden="true"><i></i></div><div class="spinner" aria-hidden="true"></div><h1>보고서를 불러오고 있습니다</h1><p>PDF 파일을 가져오는 중입니다.<br>잠시만 기다려 주세요.</p><small id="elapsed">경과 0초</small></main></body></html>`);popup.document.close();clearInterval(popupLoadingClock);popupLoadingClock=setInterval(()=>{if(!popup.closed){const node=popup.document.getElementById('elapsed');if(node)node.textContent=`경과 ${Math.floor((Date.now()-started)/1000)}초`}},1000)}lock(true);if(view){status('');showPdfLoading()}else status('파일을 불러오는 중입니다.');try{
   const blob=await request('files/'+file.id+(view?'?view=1':''),{binary:true});if(closed){if(popup)popup.close();return}
   const url=URL.createObjectURL(blob);if(view){popup.location.replace(url)}else{const a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove()}setTimeout(()=>URL.revokeObjectURL(url),300000);status(view?'PDF 열람 창을 열었습니다.':'다운로드를 시작했습니다.');
  }catch(e){if(popup)popup.close();if(!closed)status(e.message)}finally{clearInterval(popupLoadingClock);popupLoadingClock=null;hidePdfLoading();if(!closed)lock(false)}}
@@ -1215,7 +1225,12 @@ root.createStaffSchedule=function(deps){
  function showDailyLogPicker(){if(!deps.access().view)return;const n=now();dailyLogPickerYear=n.getFullYear();dailyLogPickerMonth=n.getMonth()+1;renderDailyLogPicker();const d=dailyLogPicker();if(!d.open)d.showModal()}
  async function openDailyLog(date){if(!deps.access().dailyLog||!/^\d{4}-\d{2}-\d{2}$/.test(String(date||'')))return;const request=++dailyLogRequest;dailyLogDate=date;const reportRows=onWorkingDay(calendarRows(),date,holidays());const dialog=dailyEditor(),status=dialog.querySelector('.dailyLogSaveStatus'),preview=dialog.querySelector('[data-daily-preview]');dialog.querySelectorAll('[data-daily-field]').forEach(x=>{x.value='';x.disabled=!deps.access().edit});dialog.querySelector('[data-daily-signature-file]').disabled=!deps.access().edit;dialog.querySelector('[data-daily-signature-clear]').hidden=!deps.access().edit;dialog.querySelector('[data-daily-save]').hidden=!deps.access().edit;status.textContent='일지 자료를 불러오는 중…';preview.innerHTML='';if(!dialog.open)dialog.showModal();try{const [notes,sites]=await Promise.all([deps.dailyNoteGet(date),deps.rpc('staff_schedule_daily_site_rows',{p_source_ids:[...new Set(reportRows.map(r=>Number(r.source_id)).filter(Number.isFinite))]})]);if(request!==dailyLogRequest||dailyLogDate!==date)return;dailyLogRows=reportRows;dailyLogSites=sites||[];dailyLogNote=notes||{unassigned_vehicles:'',other_notes:'',vehicle_maintenance:'',signature_image_data:'',vehicle_total:null};dailySignatureImage=dailyLogNote.signature_image_data||'';dialog.querySelector('[data-daily-signature-file]').value='';dialog.querySelectorAll('[data-daily-field]').forEach(x=>x.value=dailyLogNote[x.dataset.dailyField]||'');preview.innerHTML=dailyReportHtml();status.textContent='';}catch(e){if(request!==dailyLogRequest)return;status.textContent='일지 자료 조회 실패: '+e.message;dailyLogRows=reportRows;dailyLogSites=[];preview.innerHTML=dailyReportHtml()}}
  async function saveDailyNote(){if(!deps.access().dailyLog)throw new Error('성능점검일지 조회·출력 권한이 필요합니다.');if(!deps.access().edit)throw new Error('점검일정 수정 권한이 필요합니다.');const d=dailyEditor(),payload={log_date:dailyLogDate,updated_by:deps.userId?.()||null,updated_at:new Date().toISOString(),signature_image_data:dailySignatureImage};d.querySelectorAll('[data-daily-field]').forEach(x=>payload[x.dataset.dailyField]=x.dataset.dailyField==='vehicle_total'?(x.value===''?null:Number(x.value)):x.value.trim());await deps.dailyNoteSave(payload);dailyLogNote={unassigned_vehicles:payload.unassigned_vehicles,other_notes:payload.other_notes,vehicle_maintenance:payload.vehicle_maintenance,vehicle_total:payload.vehicle_total,signature_image_data:dailySignatureImage};d.querySelector('[data-daily-preview]').innerHTML=dailyReportHtml();d.querySelector('.dailyLogSaveStatus').textContent='입력 내용을 저장했습니다.'}
- function printDailyLog(w){if(!deps.access().dailyLog)throw new Error('성능점검일지 조회·출력 권한이 없습니다.');const d=dailyEditor(),html=d.querySelector('[data-daily-preview]').innerHTML,style=`<style>@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;color:#111;font-family:'Malgun Gothic','Noto Sans KR',Arial,sans-serif}.dailyReportPaper{box-sizing:border-box;width:100%;max-width:190mm;margin:0 auto;padding:4mm;font-size:9pt;overflow:hidden}.dailyReportHeader{box-sizing:border-box;width:100%;height:31mm;display:grid;grid-template-columns:minmax(0,72%) minmax(0,28%);border:1px solid #222}.dailyReportTitle{display:flex;flex-direction:column;align-items:center;justify-content:space-around}.dailyReportTitle h1{font-size:22pt;font-weight:500;letter-spacing:2px;text-decoration:underline;text-underline-offset:4px;margin:0}.dailyReportTitle b{align-self:flex-start;margin-left:5mm}.dailySignature{border-left:1px solid #222;display:grid;grid-template-rows:7mm 1fr;text-align:center}.dailySignature strong{border-bottom:1px solid #222;font-size:11pt}.dailySignatureContent{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;padding:1mm}.dailySignatureContent img{display:block;max-width:90%;max-height:17mm;object-fit:contain}.dailySignatureContent span{font-size:7pt}.dailyReportTable thead{display:table-header-group}.dailyReportTable tr{break-inside:avoid;page-break-inside:avoid}.dailyReportPaper h2{font-size:10pt;margin:0;padding:2mm 3mm;border:1px solid #222;border-top:0}.dailyReportTable{box-sizing:border-box;width:100%;max-width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;font-size:8pt}.dailyReportTable th,.dailyReportTable td{box-sizing:border-box;min-width:0;border:1px solid #222;text-align:center;vertical-align:middle;padding:2mm 1mm;white-space:normal;overflow-wrap:anywhere;word-break:break-word}.dailyReportTable .dailyBuildingName{text-align:left;padding-left:calc(1em + 1mm);white-space:normal;word-break:break-all;overflow-wrap:anywhere}.dailyReportTable thead th{height:9mm;font-weight:700}.dailyReportTable tbody td{height:9mm}.dailyReportTable .dailyTotals th{height:9mm;font-weight:700}.dailyReportTable tbody>tr:not(.dailyTotals)>th[colspan="7"]{text-align:left;height:7mm}.dailyReportTable tbody>tr:not(.dailyTotals)>th span{font-weight:400}.dailyEmpty{height:18mm!important}@media screen{body{padding:8px;background:#f3f6fb}.dailyReportPaper{background:white;max-width:190mm;margin:auto;padding:4mm;box-shadow:0 1px 8px #1232}.dailyReportTable tbody td{height:10mm}}@media print{body{padding:0}.dailyReportPaper{padding:0;box-shadow:none}}</style>`;if(!w)return;w.document.open();w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>성능점검일지_${dailyLogDate}</title>${style}</head><body>${html}<script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
+ function printDailyLog(w){if(!deps.access().dailyLog)throw new Error('성능점검일지 조회·출력 권한이 없습니다.');const d=dailyEditor(),html=d.querySelector('[data-daily-preview]').innerHTML,style=`<style>@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;color:#111;font-family:'Malgun Gothic','Noto Sans KR',Arial,sans-serif}.dailyReportPaper{box-sizing:border-box;width:100%;max-width:190mm;margin:0 auto;padding:4mm;font-size:9pt;overflow:hidden}.dailyReportHeader{box-sizing:border-box;width:100%;height:31mm;display:grid;grid-template-columns:minmax(0,72%) minmax(0,28%);border:1px solid #222}.dailyReportTitle{display:flex;flex-direction:column;align-items:center;justify-content:space-around}.dailyReportTitle h1{font-size:22pt;font-weight:500;letter-spacing:2px;text-decoration:underline;text-underline-offset:4px;margin:0}.dailyReportTitle b{align-self:flex-start;margin-left:5mm}.dailySignature{border-left:1px solid #222;display:grid;grid-template-rows:7mm 1fr;text-align:center}.dailySignature strong{border-bottom:1px solid #222;font-size:11pt}.dailySignatureContent{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;padding:1mm}.dailySignatureContent img{display:block;max-width:90%;max-height:17mm;object-fit:contain}.dailySignatureContent span{font-size:7pt}.dailyReportTable thead{display:table-header-group}.dailyReportTable tr{break-inside:avoid;page-break-inside:avoid}.dailyReportPaper h2{font-size:10pt;margin:0;padding:2mm 3mm;border:1px solid #222;border-top:0}.dailyReportTable{box-sizing:border-box;width:100%;max-width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;font-size:8pt}.dailyReportTable th,.dailyReportTable td{box-sizing:border-box;min-width:0;border:1px solid #222;text-align:center;vertical-align:middle;padding:2mm 1mm;white-space:normal;overflow-wrap:anywhere;word-break:break-word}.dailyReportTable .dailyBuildingName{text-align:left;padding-left:calc(1em + 1mm);white-space:normal;word-break:break-all;overflow-wrap:anywhere}.dailyReportTable thead th{height:9mm;font-weight:700}.dailyReportTable tbody td{height:9mm}.dailyReportTable .dailyTotals th{height:9mm;font-weight:700}.dailyReportTable tbody>tr:not(.dailyTotals)>th[colspan="7"]{text-align:left;height:7mm}.dailyReportTable tbody>tr:not(.dailyTotals)>th span{font-weight:400}.dailyEmpty{height:18mm!important}@media screen{body{padding:8px;background:#f3f6fb}.dailyReportPaper{background:white;max-width:190mm;margin:auto;padding:4mm;box-shadow:0 1px 8px #1232}.dailyReportTable tbody td{height:10mm}}@media print{body{padding:0}.dailyReportPaper{padding:0;box-shadow:none}}</style>`;if(!w)return;w.document.open();w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>성능점검일지_${dailyLogDate}</title>${style}<style>
+#staffDeviceGate { margin-top: 12px; }
+#staffDeviceGate input, #staffDeviceGate button { margin: 0 6px 6px 0; }
+.userInfoPermissions [data-staff-device-controls] > *, .userInfoPermissions li > button { margin: 4px; }
+</style>
+</head><body>${html}<script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
  function holidays(){const h={...(root.STAFF_SCHEDULE_HOLIDAYS[String(year)]||{})};for(const r of custom)if(r.is_holiday)h[r.holiday_date]=r.name;else delete h[r.holiday_date];return h}
  function message(text,error=false){$('scheduleMessage').textContent=text;$('scheduleMessage').className=error?'scheduleError':'meta'}
  function clear(){mobileDay=null;draggedPlan=null;calendarSelection=null;$('scheduleInspectorFilter').replaceChildren();$('scheduleInspectorFilter').classList.add('hidden');seq++;dialogSeq++;rows=[];custom=[];leaves=[];clearInterval(poll);poll=null;$('scheduleCalendar').replaceChildren();for(const dialog of ownedDialogs)dialog.remove();ownedDialogs.clear();
@@ -1408,7 +1423,7 @@ root.createStaffSchedule=function(deps){
  function move(delta){let y=year,m=month;if(mode==='annual'||(mode==='dashboard'&&dashboardPeriod==='annual'))y+=delta;else{m+=delta;if(m===0){m=12;y--}if(m===13){m=1;y++}}if(y<2000||y>2050)return;year=y;month=m;return load()}
  return {open,load,clear,refreshEmployeeDirectory(){employeeRecords=Array.isArray(deps.employeeOptions?.())?deps.employeeOptions():employeeRecords;if(initialized)render()},openRecord(row){if(!row||!deps.access().view)return;edit(row)}};
 };})(typeof window!=='undefined'?window:globalThis);
-</script><script src="monthly-inspection.js?v=20261123-v387"></script><script id="bundled-app-js" data-build="V396">(()=>{'use strict';
+</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V399">(()=>{'use strict';
 const cfg=window.STAFF_APP_CONFIG, schema=window.STAFF_FIELD_SCHEMA;
 const sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), money=n=>(Number(n||0)).toLocaleString('ko-KR')+'원';
@@ -1849,7 +1864,12 @@ function printNoticePost(row){
  const attachment=row.file_name?`<div class="file-note">첨부파일: ${esc(row.file_name)}</div>`:'';
  popup.document.open();
  popup.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safeTitle} - 공지사항 인쇄</title><style>
- @page{size:A4;margin:16mm 15mm}*{box-sizing:border-box}body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#14233a;background:#fff;margin:0;line-height:1.7;overflow-wrap:anywhere}.print-tools{display:flex;justify-content:flex-end;gap:10px;padding:12px 0;border-bottom:1px solid #d9e1ec;margin-bottom:24px}.print-tools button{border:1px solid #b9c8dc;border-radius:7px;padding:10px 15px;background:#fff;font:inherit;cursor:pointer}.print-tools .primary{color:#fff;background:#2563eb;border-color:#2563eb}h1{font-size:22px;line-height:1.4;margin:0 0 16px}.meta{font-size:12px;color:#485873;border-bottom:1px solid #d6deea;padding-bottom:14px;margin-bottom:22px}.body{white-space:pre-wrap;font-size:14px;line-height:1.9;min-height:100px}.file-note{margin-top:18px;padding:10px 0;border-top:1px solid #e0e6ee;font-size:12px;color:#485873}@media print{.print-tools{display:none}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}h1,.meta{break-after:avoid}.body{orphans:3;widows:3}}</style></head><body><div class="print-tools"><button class="primary" onclick="window.print()">인쇄하기 / PDF 저장</button><button onclick="window.close()">닫기</button></div><main><h1>${safeTitle}</h1><div class="meta">${meta}</div><div class="body">${safeBody}</div>${attachment}</main></body></html>`);
+ @page{size:A4;margin:16mm 15mm}*{box-sizing:border-box}body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#14233a;background:#fff;margin:0;line-height:1.7;overflow-wrap:anywhere}.print-tools{display:flex;justify-content:flex-end;gap:10px;padding:12px 0;border-bottom:1px solid #d9e1ec;margin-bottom:24px}.print-tools button{border:1px solid #b9c8dc;border-radius:7px;padding:10px 15px;background:#fff;font:inherit;cursor:pointer}.print-tools .primary{color:#fff;background:#2563eb;border-color:#2563eb}h1{font-size:22px;line-height:1.4;margin:0 0 16px}.meta{font-size:12px;color:#485873;border-bottom:1px solid #d6deea;padding-bottom:14px;margin-bottom:22px}.body{white-space:pre-wrap;font-size:14px;line-height:1.9;min-height:100px}.file-note{margin-top:18px;padding:10px 0;border-top:1px solid #e0e6ee;font-size:12px;color:#485873}@media print{.print-tools{display:none}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}h1,.meta{break-after:avoid}.body{orphans:3;widows:3}}</style><style>
+#staffDeviceGate { margin-top: 12px; }
+#staffDeviceGate input, #staffDeviceGate button { margin: 0 6px 6px 0; }
+.userInfoPermissions [data-staff-device-controls] > *, .userInfoPermissions li > button { margin: 4px; }
+</style>
+</head><body><div class="print-tools"><button class="primary" onclick="window.print()">인쇄하기 / PDF 저장</button><button onclick="window.close()">닫기</button></div><main><h1>${safeTitle}</h1><div class="meta">${meta}</div><div class="body">${safeBody}</div>${attachment}</main></body></html>`);
  popup.document.close();
  popup.focus();
 }
@@ -1888,7 +1908,15 @@ async function openBoardFile(kind,row,button){
  if(!row?.file_path||!boardCan(kind,'view'))return;
  const account=me?.id,tab=window.open('about:blank','_blank');
  if(tab)tab.opener=null;else return alert('첨부파일을 열려면 새 창 열기를 허용해 주세요.');
- try{button.disabled=true;const {data,error}=await sb.storage.from('staff-board-files').createSignedUrl(row.file_path,120);if(error)throw error;if(account!==me?.id)throw new Error('로그인 사용자가 변경되었습니다.');if(!data?.signedUrl)throw new Error('파일 열기 주소를 만들지 못했습니다.');tab.location.replace(data.signedUrl)}catch(e){tab?.close();alert(boardError(e))}finally{button.disabled=false}
+ try{
+  button.disabled=true;
+  const {data,error}=await sb.storage.from('staff-board-files').download(row.file_path);
+  if(error)throw error;
+  if(account!==me?.id)throw new Error('로그인 사용자가 변경되었습니다.');
+  const url=URL.createObjectURL(data);
+  tab.location.replace(url);
+  setTimeout(()=>URL.revokeObjectURL(url),120000);
+ }catch(e){tab?.close();alert(boardError(e))}finally{button.disabled=false}
 }
 async function downloadBoardFile(kind,row,button){
  if(!row?.file_path||!boardCan(kind,'view'))return;
@@ -2405,7 +2433,47 @@ async function profileFor(user){
  if(!profile.data)return profile.data;
  return fetchBoardPermissions({...profile.data,...(monthly.data||{}),_monthlyPermissionsReady:!monthly.error});
 }
-async function boot(){const{data:{session}}=await sb.auth.getSession();if(!session)return showLogin();const p=await profileFor(session.user);if(!p?.approved||!p.can_use_staff_portal){await sb.auth.signOut();showLogin();notify($('loginMsg'),'사용이 승인되지 않은 계정입니다. 관리자에게 문의하세요.');return}me=p;await loadUserUiPreferences(p);resetTablePreferenceState();applyDisplayFieldPreference(p);applyUnwrittenDisplayFieldPreference(p);showApp()}
+const deviceAccessEnabled=cfg.deviceAccessEnabled===true;
+const staffDevices=deviceAccessEnabled && typeof createStaffDeviceAccess==='function'
+ ? createStaffDeviceAccess(sb)
+ : null;
+let staffEntryAttempt=0;
+async function enterStaffPortal(session, request=false, label='', render=null){
+ const attempt=++staffEntryAttempt;
+ if(!session)return showLogin();
+ if(deviceAccessEnabled&&!staffDevices)throw new Error('접속 기기 관리 파일을 불러오지 못했습니다. 관리자에게 문의해 주세요.');
+ let status='allowed';
+ if(deviceAccessEnabled){
+  try{status=await staffDevices.entry(session,request,label)}
+  catch(error){
+   if(error?.code==='PGRST202')throw new Error('접속 기기 확인 함수가 연결된 Supabase에 준비되지 않았습니다. 관리자에게 문의해 주세요.');
+   throw error;
+  }
+ }
+ const current=(await sb.auth.getSession()).data.session;
+ if(attempt!==staffEntryAttempt || current?.user.id!==session.user.id)return;
+ const root=$('staffDeviceGate');
+ if(status!=='allowed'){
+  me=null;uiPreferencesReady=false;uiPreferencesAccount=null;
+  invalidateDataCaches('all');if($('userInfoDlg').open)$('userInfoDlg').close();showLogin();
+  root.classList.remove('hidden');$('loginPw').value='';
+  notify($('loginMsg'),'');
+  (render||staffDevices.panel(root,async(wantsRequest,name,update)=>{
+   const latest=(await sb.auth.getSession()).data.session;
+   if(latest?.user.id!==session.user.id)throw new Error('다시 로그인해 주세요.');
+   await enterStaffPortal(latest,wantsRequest,name,update);
+  }))(status);
+  return;
+ }
+ root.classList.add('hidden');root.replaceChildren();notify($('loginMsg'),'');
+ const p=await profileFor(session.user);
+ if(!p?.approved||!p.can_use_staff_portal){
+  await sb.auth.signOut({scope:'local'});showLogin();
+  return notify($('loginMsg'),'회사 직원 승인 또는 사내포털 사용권한이 없습니다.');
+ }
+ me=p;await loadUserUiPreferences(p);resetTablePreferenceState();applyDisplayFieldPreference(p);applyUnwrittenDisplayFieldPreference(p);showApp();
+}
+async function boot(){await enterStaffPortal((await sb.auth.getSession()).data.session)}
 function showLogin(){
  if($('siteEditDlg').open)$('siteEditDlg').close();
  $('detailBody').querySelector('[data-monthly-source-id]')?.remove();
@@ -2469,13 +2537,16 @@ function showApp(){
 async function login(){
   const raw=$('loginId').value.trim(),pw=$('loginPw').value;
   if(!raw||!pw)return notify($('loginMsg'),'ID와 비밀번호를 입력하세요.');
+  if($('loginBtn').disabled)return;
+  $('loginBtn').disabled=true;
+  $('staffDeviceGate').classList.add('hidden');$('staffDeviceGate').replaceChildren();
   notify($('loginMsg'),'로그인 확인 중...',true);
   try{
-    let user=null;
+    let session;
     if(raw.includes('@')){
       const{data,error}=await sb.auth.signInWithPassword({email:raw,password:pw});
       if(error)throw new Error('ID 또는 비밀번호가 올바르지 않습니다.');
-      user=data.user;
+      session=data?.session;
     }else{
       const res=await fetch(`${cfg.supabaseUrl}/functions/v1/${cfg.loginFunction||'staff-id-login'}`,{
         method:'POST',
@@ -2486,15 +2557,14 @@ async function login(){
       if(!res.ok||!out?.access_token||!out?.refresh_token)throw new Error(out?.error||'ID 또는 비밀번호가 올바르지 않습니다.');
       const{data,error}=await sb.auth.setSession({access_token:out.access_token,refresh_token:out.refresh_token});
       if(error||!data?.user)throw new Error('로그인 세션을 만들지 못했습니다.');
-      user=data.user;
+      session=data?.session;
     }
-    const p=await profileFor(user);
-    if(!p?.approved||!p.can_use_staff_portal){await sb.auth.signOut();return notify($('loginMsg'),'회사 직원 승인 또는 사내포털 사용권한이 없습니다.');}
-    me=p;await loadUserUiPreferences(p);resetTablePreferenceState();applyDisplayFieldPreference(p);applyUnwrittenDisplayFieldPreference(p);showApp();
+    if(!session)throw new Error('로그인 세션을 만들지 못했습니다.');
+    await enterStaffPortal(session);
   }catch(error){
-    await sb.auth.signOut().catch(()=>{});
+    await sb.auth.signOut({scope:'local'}).catch(()=>{});
     notify($('loginMsg'),error?.message||'로그인에 실패했습니다. ID와 비밀번호를 확인하세요.');
-  }
+  }finally{$('loginBtn').disabled=false}
 }
 
 // V367: 관리자 전용 점검·보고서 메인 대시보드 (조회만 수행)
@@ -3810,7 +3880,12 @@ function runQuantityPrint(){
  const toolbarStyle=`.qtyMobileToolbar{position:sticky;top:0;z-index:9999;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#102c60;color:white;font-family:system-ui,sans-serif;box-shadow:0 2px 12px #0002}.qtyMobileToolbar button{border:0;border-radius:8px;padding:12px 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px}.qtyMobileToolbar .qtyBack{background:white;color:#12346e}.qtyMobileToolbar .qtyPrint{background:#3478ee;color:white}.qtyMobileToolbar .qtyToolbarTitle{font-weight:700;font-size:14px}.qtyPrintWrap{overflow-x:auto;padding:16px 8px 40px}.qtyPrintWrap .qtySheet{max-width:none}@media screen and (max-width:720px){body{margin:0!important}.qtyPrintWrap{display:flex;justify-content:flex-start}.qtySheet{flex-shrink:0}}@media print{.qtyMobileToolbar{display:none!important}.qtyPrintWrap{padding:0;overflow:visible}.qtyPrintWrap .qtySheet{width:100%}}`;
  const toolbar=`<div class="qtyMobileToolbar" role="navigation" aria-label="확정수량 출력 메뉴"><button class="qtyBack" id="qtyBackBtn" type="button">← 닫기 · 이전 화면</button><span class="qtyToolbarTitle">확정수량</span><button class="qtyPrint" id="qtyPrintBtn" type="button">PDF 저장 / 인쇄</button></div>`;
  w.document.open();
- w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>${esc(title)}</title><style>${quantityPrintCss()}${toolbarStyle}</style></head><body>${toolbar}<main class="qtyPrintWrap">${quantityPrintSheetHtml(quantityPrintRow)}</main><script>document.getElementById('qtyBackBtn').addEventListener('click',()=>{try{window.opener&&window.opener.focus()}catch(e){}window.close();setTimeout(()=>{if(!window.closed){document.getElementById('qtyBackBtn').textContent='이전 화면으로 돌아가기';if(history.length>1)history.back()}},150)});document.getElementById('qtyPrintBtn').addEventListener('click',()=>window.print());window.addEventListener('load',()=>{if(!${mobile})setTimeout(()=>{window.focus();window.print()},250)});<\/script></body></html>`);
+ w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>${esc(title)}</title><style>${quantityPrintCss()}${toolbarStyle}</style><style>
+#staffDeviceGate { margin-top: 12px; }
+#staffDeviceGate input, #staffDeviceGate button { margin: 0 6px 6px 0; }
+.userInfoPermissions [data-staff-device-controls] > *, .userInfoPermissions li > button { margin: 4px; }
+</style>
+</head><body>${toolbar}<main class="qtyPrintWrap">${quantityPrintSheetHtml(quantityPrintRow)}</main><script>document.getElementById('qtyBackBtn').addEventListener('click',()=>{try{window.opener&&window.opener.focus()}catch(e){}window.close();setTimeout(()=>{if(!window.closed){document.getElementById('qtyBackBtn').textContent='이전 화면으로 돌아가기';if(history.length>1)history.back()}},150)});document.getElementById('qtyPrintBtn').addEventListener('click',()=>window.print());window.addEventListener('load',()=>{if(!${mobile})setTimeout(()=>{window.focus();window.print()},250)});<\/script></body></html>`);
  w.document.close();
 }
 
@@ -4749,7 +4824,12 @@ function buildPortalListPrintHtml({title,details,columns,rows}){
  tr{break-inside:avoid;page-break-inside:avoid}
  tbody tr:nth-child(even){background:#f5f7fa}
  @media print{th,tbody tr:nth-child(even){-webkit-print-color-adjust:exact;print-color-adjust:exact}}
- </style></head><body>${tables}</body></html>`;
+ </style><style>
+#staffDeviceGate { margin-top: 12px; }
+#staffDeviceGate input, #staffDeviceGate button { margin: 0 6px 6px 0; }
+.userInfoPermissions [data-staff-device-controls] > *, .userInfoPermissions li > button { margin: 4px; }
+</style>
+</head><body>${tables}</body></html>`;
 }
 function openListPrintFrame(html,title){
  const frame=document.createElement('iframe');
@@ -4832,7 +4912,12 @@ function buildUnwrittenPrintHtml(selectedRows){
  th{background:#eaf1fb;color:#172f51;font-size:9pt;font-weight:700;text-align:center;line-height:1.4}thead{display:table-header-group}tbody tr:nth-child(even){background:#f5f7fa}tr{break-inside:avoid;page-break-inside:avoid}
  .center{text-align:center}td.uw-col-site_name,td.uw-col-important{text-align:left}td.uw-col-site_name{font-weight:700}td:is(.uw-col-receipt,.uw-col-field_end){white-space:nowrap;font-size:9pt;font-variant-numeric:tabular-nums}td.uw-col-no{font-size:9pt}
  button{display:none}@media print{th,tbody tr:nth-child(even){-webkit-print-color-adjust:exact;print-color-adjust:exact}}
- </style></head><body><h1>${esc(title)}</h1><p class="printMeta">총 ${rows.length.toLocaleString()}건 · 출력일시 ${esc(new Date().toLocaleString('ko-KR'))}</p><table><colgroup>${colgroup}</colgroup><thead><tr>${cols.map(k=>`<th scope="col">${esc(UNWRITTEN_LIST_COLUMNS[k].label)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,i)=>`<tr>${cols.map(k=>unwrittenCellHtml(r,k,i)).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}">해당하는 미작성 현장이 없습니다.</td></tr>`}</tbody></table></body></html>`;
+ </style><style>
+#staffDeviceGate { margin-top: 12px; }
+#staffDeviceGate input, #staffDeviceGate button { margin: 0 6px 6px 0; }
+.userInfoPermissions [data-staff-device-controls] > *, .userInfoPermissions li > button { margin: 4px; }
+</style>
+</head><body><h1>${esc(title)}</h1><p class="printMeta">총 ${rows.length.toLocaleString()}건 · 출력일시 ${esc(new Date().toLocaleString('ko-KR'))}</p><table><colgroup>${colgroup}</colgroup><thead><tr>${cols.map(k=>`<th scope="col">${esc(UNWRITTEN_LIST_COLUMNS[k].label)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,i)=>`<tr>${cols.map(k=>unwrittenCellHtml(r,k,i)).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length}">해당하는 미작성 현장이 없습니다.</td></tr>`}</tbody></table></body></html>`;
 }
 function printUnwrittenList(){
  if(!canViewUnwritten()||$('unwrittenPrint').disabled)return;
@@ -5520,7 +5605,12 @@ function buildSalesOverviewPrintHtml(view,title){
  .salesMonthlyMatrix .ownerCol{width:26mm;font-weight:700}
  .salesMonthlyMatrix .metricCol{width:28mm}
  .salesMonthlyMatrix .totalCol{width:30mm}
- </style></head><body><header><h1>${esc(title)}</h1><p class="salesPrintMeta">${esc(period)} · 선택 담당자 ${salesDashboardOwners.size.toLocaleString()}명 · 출력일시 ${esc(printedAt)}</p></header><div class="salesPrintKpis">${kpis}</div>${content}</body></html>`;
+ </style><style>
+#staffDeviceGate { margin-top: 12px; }
+#staffDeviceGate input, #staffDeviceGate button { margin: 0 6px 6px 0; }
+.userInfoPermissions [data-staff-device-controls] > *, .userInfoPermissions li > button { margin: 4px; }
+</style>
+</head><body><header><h1>${esc(title)}</h1><p class="salesPrintMeta">${esc(period)} · 선택 담당자 ${salesDashboardOwners.size.toLocaleString()}명 · 출력일시 ${esc(printedAt)}</p></header><div class="salesPrintKpis">${kpis}</div>${content}</body></html>`;
 }
 function printSalesOverview(view){
  if(!isAdmin())return alert('매출 출력은 관리자만 사용할 수 있습니다.');
@@ -5545,7 +5635,12 @@ function printSalesReport(){
   td.classList.add('printTotalNumber');
   td.style.fontSize=len>=14?'5.2pt':len>=12?'5.7pt':len>=10?'6.3pt':'7pt';
  });
- w.document.open();w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:10mm 8mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,'Malgun Gothic',sans-serif;color:#111}h1{text-align:center;font-size:15pt;margin:0 0 6mm}.salesReportTable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt}.salesReportTable thead{display:table-header-group}.salesReportTable tr{break-inside:avoid;page-break-inside:avoid}.salesReportTable th{background:#0877bd!important;color:#fff!important;font-weight:900;text-align:center;border:1px solid #fff;padding:5px 3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable td{border:1px solid #aeb7c2;padding:5px 3px;vertical-align:middle;word-break:break-word}.salesReportTable tbody tr[data-contract-period-color="0"]>td{background-color:#ffffff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable tbody tr[data-contract-period-color="1"]>td{background-color:#e7f1ff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable td.num{text-align:right}.salesReportTable td.center{text-align:center}.salesReportTable .totalrow td{font-weight:900;background:#0877bd!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable .totalrow td.num,.salesReportTable .totalrow td:last-child{background:#fff!important;color:#111!important}.salesReportTable .totalrow td.printTotalNumber{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;letter-spacing:-.15px;padding-left:1px!important;padding-right:2px!important;font-variant-numeric:tabular-nums;line-height:1.05}.salesReportTable .salesDone{color:#a7adb5}.salesReportTable .emptyrow{text-align:center;color:#68768a;padding:20px}</style></head><body><h1>${esc(title)}</h1>${printTable.outerHTML}</body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),300);
+ w.document.open();w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:10mm 8mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,'Malgun Gothic',sans-serif;color:#111}h1{text-align:center;font-size:15pt;margin:0 0 6mm}.salesReportTable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.5pt}.salesReportTable thead{display:table-header-group}.salesReportTable tr{break-inside:avoid;page-break-inside:avoid}.salesReportTable th{background:#0877bd!important;color:#fff!important;font-weight:900;text-align:center;border:1px solid #fff;padding:5px 3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable td{border:1px solid #aeb7c2;padding:5px 3px;vertical-align:middle;word-break:break-word}.salesReportTable tbody tr[data-contract-period-color="0"]>td{background-color:#ffffff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable tbody tr[data-contract-period-color="1"]>td{background-color:#e7f1ff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable td.num{text-align:right}.salesReportTable td.center{text-align:center}.salesReportTable .totalrow td{font-weight:900;background:#0877bd!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.salesReportTable .totalrow td.num,.salesReportTable .totalrow td:last-child{background:#fff!important;color:#111!important}.salesReportTable .totalrow td.printTotalNumber{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;letter-spacing:-.15px;padding-left:1px!important;padding-right:2px!important;font-variant-numeric:tabular-nums;line-height:1.05}.salesReportTable .salesDone{color:#a7adb5}.salesReportTable .emptyrow{text-align:center;color:#68768a;padding:20px}</style><style>
+#staffDeviceGate { margin-top: 12px; }
+#staffDeviceGate input, #staffDeviceGate button { margin: 0 6px 6px 0; }
+.userInfoPermissions [data-staff-device-controls] > *, .userInfoPermissions li > button { margin: 4px; }
+</style>
+</head><body><h1>${esc(title)}</h1>${printTable.outerHTML}</body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
 function workbookImportNumber(value,label){
  if(value===null||value===undefined||String(value).trim()==='')return null;
@@ -5762,6 +5857,12 @@ function openUserInfo(id){
  $('userInfoDlg').querySelector('.dlgHead small').textContent=isOwnInfo?'등록된 직원 정보입니다.':'등록된 직원 정보와 현재 저장된 권한입니다.';
  const permissionSummary=isOwnInfo?'':`<section class="userInfoPermissions"><h4>권한 현황</h4><div class="userPermissionGrid">${permissions.map(k=>`<div class="userPermissionItem ${(p[k]??p._boardPermissions?.[k])?'on':'off'}"><span>${esc(userPermissionLabel(k))}</span><b>${(p[k]??p._boardPermissions?.[k])?'사용':'미사용'}</b></div>`).join('')}</div></section>`;
  $('userInfoBody').innerHTML=`<section class="userInfoSummary"><div><span>사원명</span><b>${esc(p.name||'-')}</b></div><div><span>ID</span><b>${esc(p.user_id||'-')}</b></div><div class="userPhoneInfoCard"><span>전화번호</span>${userPhoneHtml(p)}</div><div><span>사용자 구분</span><b>${esc(userCategoryLabel(p))}</b></div></section>${userNameEditHtml(p)}${userEmploymentHtml(p)}${permissionSummary}${userPasswordHtml(p)}`;
+ if(staffDevices&&isAdmin()&&canManageUsers()){
+  const section=document.createElement('section');
+  section.className='userInfoPermissions';
+  $('userInfoBody').append(section);
+  staffDevices.adminPanel(section,p.id,isOwnInfo);
+ }
  const nameSave=$('userInfoBody').querySelector('[data-user-name-save]');if(nameSave)nameSave.onclick=()=>saveUserName(nameSave.dataset.userNameSave);
  const employmentSave=$('userInfoBody').querySelector('[data-employment-save]');if(employmentSave)employmentSave.onclick=()=>saveUserEmployment(p.id);
  const save=$('userInfoBody').querySelector('[data-user-phone-save]');if(save)save.onclick=()=>saveUserPhone(save.dataset.userPhoneSave);
@@ -5968,7 +6069,7 @@ $('salesDashOwnerDetails').addEventListener('toggle',event=>{
 });
 $('userPermissionRecoveryDownload').onclick=downloadUserPermissionRecovery;$('userPermissionRetry').onclick=retryUserPermissions;
 $('adminOverviewRefresh').onclick=()=>loadAdminOverview();document.querySelectorAll('#adminOverview [data-admin-go]').forEach(b=>b.onclick=()=>{if(!isAdmin())return;const target=b.dataset.adminGo;if(target==='unwritten'){const mode=b.dataset.adminReport;setUnwrittenListFilter(mode==='over14'?'over14':mode==='assigned'?'assigned':'all',mode==='unassigned'?'미배정':'all')}showPage(target,true)});document.querySelectorAll('#adminOverview [data-admin-detail]').forEach(b=>b.onclick=()=>openAdminOverviewDetail(b.dataset.adminDetail));
-$('loginBtn').onclick=login;$('loginPw').onkeydown=e=>{if(e.key==='Enter')login()};$('myInfoBtn').onclick=()=>openUserInfo(me?.id);$('logoutBtn').onclick=async()=>{await flushUiPreferencesSave().catch(()=>{});invalidateDataCaches('all');await sb.auth.signOut();me=null;showLogin()};document.querySelectorAll('#mainNav button[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page,true));document.querySelectorAll('.homeMenuCard[data-home-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.homePage,true));$('assignmentRefresh').onclick=()=>loadAssignmentDashboard();$('assignmentSaveChangesBtn').onclick=saveAssignmentDrafts;$('assignmentFieldsBtn').onclick=openAssignmentFields;document.querySelectorAll('#assignmentFieldsDlg [data-assignment-fields-close]').forEach(b=>b.onclick=()=>$('assignmentFieldsDlg').close());document.querySelectorAll('#assignmentFieldsDlg [data-assignment-tab]').forEach(b=>b.onclick=()=>setAssignmentDisplayTab(b.dataset.assignmentTab));$('assignmentFieldsDlg').querySelector('[data-assignment-fields-all]').onclick=()=>setAssignmentFieldChecks('all');$('assignmentFieldsDlg').querySelector('[data-assignment-fields-default]').onclick=()=>setAssignmentFieldChecks('default');$('assignmentFieldsDlg').querySelector('[data-assignment-fields-none]').onclick=()=>setAssignmentFieldChecks('none');$('assignmentFieldsSave').onclick=saveAssignmentFieldSelection;$('searchBtn').onclick=()=>searchSites(true,true);$('siteQuery').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();searchSites(true,true)}};$('fieldBtn').onclick=setupFields;$('fieldsSelectAll').onclick=()=>setFieldChecks('all');$('fieldsSelectDefault').onclick=()=>setFieldChecks('default');$('fieldsClearAll').onclick=()=>setFieldChecks('none');document.querySelectorAll('#fieldsDlg [data-display-tab]').forEach(b=>b.onclick=()=>activateDisplayFieldTab(b.dataset.displayTab));document.querySelectorAll('#fieldsDlg [data-equipment-select]').forEach(b=>b.onclick=()=>{document.querySelectorAll(`#fieldsDlg [data-field-group=\"${b.dataset.equipmentSelect}\"]`).forEach(x=>x.checked=true);updateFieldSelectionCount()});document.querySelectorAll('#fieldsDlg [data-equipment-clear]').forEach(b=>b.onclick=()=>{document.querySelectorAll(`#fieldsDlg [data-field-group=\"${b.dataset.equipmentClear}\"]`).forEach(x=>x.checked=false);updateFieldSelectionCount()});$('fieldsSave').onclick=saveFields;$('detailClose').onclick=closeDetailPage;$('quantityPrintClose').onclick=()=>$('quantityPrintDlg').close();$('quantityPrintBack').onclick=()=>$('quantityPrintDlg').close();$('quantityPrintRun').onclick=runQuantityPrint;$('fieldsClose').onclick=()=>$('fieldsDlg').close();$('userClose').onclick=()=>$('userDlg').close();$('contactEditClose').onclick=()=>$('contactEditDlg').close();$('contactEditForm').onsubmit=saveContact;$('addressSearchBtn').onclick=searchAddress;$('addressQuery').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchAddress()}};$('manualAddressBtn').onclick=()=>setAddressMode('manual');$('searchAddressModeBtn').onclick=()=>setAddressMode('search');$('contactPhone').onblur=e=>{e.target.value=formatPhoneList(e.target.value)};$('routeClose').onclick=()=>$('routeDlg').close();document.querySelectorAll('[data-route-app]').forEach(b=>b.onclick=()=>launchRoute(b.dataset.routeApp));$('salesDashAnnual').onclick=()=>setSalesDashboardPeriod('annual');$('salesDashMonthly').onclick=()=>setSalesDashboardPeriod('monthly');$('salesDashSelectAll').onclick=()=>{salesDashboardOwners=new Set(salesDashboardOwnerNames());renderSalesDashboardOwnerList();renderSalesDashboard()};$('salesDashClearAll').onclick=()=>{salesDashboardOwners.clear();renderSalesDashboardOwnerList();renderSalesDashboard()};$('salesDashOwnerClose').onclick=()=>{const d=$('salesDashOwnerDetails');if(d)d.open=false;updateSalesDashboardOwnerSummary();renderSalesDashboard()};$('salesDashYear').onchange=()=>{updateSalesTitleFromDashboard();renderSalesDashboard()};$('salesDashMonth').onchange=()=>{updateSalesTitleFromDashboard();renderSalesDashboard()};$('salesApplyDashboard').onclick=applyDashboardToSalesList;$('salesPanelToggle').onclick=()=>toggleSalesPanel();applySalesPanelCollapsed(readSalesPanelCollapsed());['salesYear','salesMonth','salesOwner'].forEach(id=>{const el=$(id);el.onchange=()=>{salesListDashboardFilter=null;updateSalesPageTitle();renderSales()};el.oninput=()=>updateSalesPageTitle()});if($('salesPrint'))$('salesPrint').onclick=printSalesReport;if($('salesExport'))$('salesExport').onclick=exportSales;if($('salesImport'))$('salesImport').onclick=()=>isAdmin()?$('salesFile')?.click():alert('매출 엑셀 가져오기는 관리자만 사용할 수 있습니다.');if($('salesFile'))$('salesFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!isAdmin()){e.target.value='';return alert('매출 엑셀 가져오기는 관리자만 사용할 수 있습니다.')}await importSalesExcel(f);e.target.value=''};$('allSitesExportBtn').onclick=exportAllSites;$('dbDeleteAllBtn').onclick=deleteAllSiteDb;$('dbImportBtn').onclick=()=>canImportSites()?$('dbFile').click():alert('엑셀 DB 등록 권한이 없습니다.');$('dbFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await importWorkbook(f)}catch(err){alert('전체 DB 엑셀 갱신 오류: '+err.message)}e.target.value=''};$('newUserBtn').onclick=()=>{if(!isAdmin())return alert('직원 신규등록은 관리자만 할 수 있습니다.');$('userDlg').showModal();syncRoleForm()};$('usersCurrentGroup').onclick=()=>setUserManagementGroup('current');$('usersRetiredGroup').onclick=()=>setUserManagementGroup('retired');$('usersSelectAllBtn').onclick=selectAllUsers;$('usersClearSelectionBtn').onclick=clearUserSelection;$('usersDeleteSelectedBtn').onclick=deleteSelectedUsers;$('userInfoClose').onclick=()=>$('userInfoDlg').close();$('empRole').onchange=syncRoleForm;$('userForm').onsubmit=createUser;
+$('loginBtn').onclick=login;$('loginPw').onkeydown=e=>{if(e.key==='Enter')login()};$('myInfoBtn').onclick=()=>openUserInfo(me?.id);$('logoutBtn').onclick=async()=>{await flushUiPreferencesSave().catch(()=>{});invalidateDataCaches('all');await sb.auth.signOut({scope:'local'});me=null;showLogin()};document.querySelectorAll('#mainNav button[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page,true));document.querySelectorAll('.homeMenuCard[data-home-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.homePage,true));$('assignmentRefresh').onclick=()=>loadAssignmentDashboard();$('assignmentSaveChangesBtn').onclick=saveAssignmentDrafts;$('assignmentFieldsBtn').onclick=openAssignmentFields;document.querySelectorAll('#assignmentFieldsDlg [data-assignment-fields-close]').forEach(b=>b.onclick=()=>$('assignmentFieldsDlg').close());document.querySelectorAll('#assignmentFieldsDlg [data-assignment-tab]').forEach(b=>b.onclick=()=>setAssignmentDisplayTab(b.dataset.assignmentTab));$('assignmentFieldsDlg').querySelector('[data-assignment-fields-all]').onclick=()=>setAssignmentFieldChecks('all');$('assignmentFieldsDlg').querySelector('[data-assignment-fields-default]').onclick=()=>setAssignmentFieldChecks('default');$('assignmentFieldsDlg').querySelector('[data-assignment-fields-none]').onclick=()=>setAssignmentFieldChecks('none');$('assignmentFieldsSave').onclick=saveAssignmentFieldSelection;$('searchBtn').onclick=()=>searchSites(true,true);$('siteQuery').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();searchSites(true,true)}};$('fieldBtn').onclick=setupFields;$('fieldsSelectAll').onclick=()=>setFieldChecks('all');$('fieldsSelectDefault').onclick=()=>setFieldChecks('default');$('fieldsClearAll').onclick=()=>setFieldChecks('none');document.querySelectorAll('#fieldsDlg [data-display-tab]').forEach(b=>b.onclick=()=>activateDisplayFieldTab(b.dataset.displayTab));document.querySelectorAll('#fieldsDlg [data-equipment-select]').forEach(b=>b.onclick=()=>{document.querySelectorAll(`#fieldsDlg [data-field-group=\"${b.dataset.equipmentSelect}\"]`).forEach(x=>x.checked=true);updateFieldSelectionCount()});document.querySelectorAll('#fieldsDlg [data-equipment-clear]').forEach(b=>b.onclick=()=>{document.querySelectorAll(`#fieldsDlg [data-field-group=\"${b.dataset.equipmentClear}\"]`).forEach(x=>x.checked=false);updateFieldSelectionCount()});$('fieldsSave').onclick=saveFields;$('detailClose').onclick=closeDetailPage;$('quantityPrintClose').onclick=()=>$('quantityPrintDlg').close();$('quantityPrintBack').onclick=()=>$('quantityPrintDlg').close();$('quantityPrintRun').onclick=runQuantityPrint;$('fieldsClose').onclick=()=>$('fieldsDlg').close();$('userClose').onclick=()=>$('userDlg').close();$('contactEditClose').onclick=()=>$('contactEditDlg').close();$('contactEditForm').onsubmit=saveContact;$('addressSearchBtn').onclick=searchAddress;$('addressQuery').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();searchAddress()}};$('manualAddressBtn').onclick=()=>setAddressMode('manual');$('searchAddressModeBtn').onclick=()=>setAddressMode('search');$('contactPhone').onblur=e=>{e.target.value=formatPhoneList(e.target.value)};$('routeClose').onclick=()=>$('routeDlg').close();document.querySelectorAll('[data-route-app]').forEach(b=>b.onclick=()=>launchRoute(b.dataset.routeApp));$('salesDashAnnual').onclick=()=>setSalesDashboardPeriod('annual');$('salesDashMonthly').onclick=()=>setSalesDashboardPeriod('monthly');$('salesDashSelectAll').onclick=()=>{salesDashboardOwners=new Set(salesDashboardOwnerNames());renderSalesDashboardOwnerList();renderSalesDashboard()};$('salesDashClearAll').onclick=()=>{salesDashboardOwners.clear();renderSalesDashboardOwnerList();renderSalesDashboard()};$('salesDashOwnerClose').onclick=()=>{const d=$('salesDashOwnerDetails');if(d)d.open=false;updateSalesDashboardOwnerSummary();renderSalesDashboard()};$('salesDashYear').onchange=()=>{updateSalesTitleFromDashboard();renderSalesDashboard()};$('salesDashMonth').onchange=()=>{updateSalesTitleFromDashboard();renderSalesDashboard()};$('salesApplyDashboard').onclick=applyDashboardToSalesList;$('salesPanelToggle').onclick=()=>toggleSalesPanel();applySalesPanelCollapsed(readSalesPanelCollapsed());['salesYear','salesMonth','salesOwner'].forEach(id=>{const el=$(id);el.onchange=()=>{salesListDashboardFilter=null;updateSalesPageTitle();renderSales()};el.oninput=()=>updateSalesPageTitle()});if($('salesPrint'))$('salesPrint').onclick=printSalesReport;if($('salesExport'))$('salesExport').onclick=exportSales;if($('salesImport'))$('salesImport').onclick=()=>isAdmin()?$('salesFile')?.click():alert('매출 엑셀 가져오기는 관리자만 사용할 수 있습니다.');if($('salesFile'))$('salesFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!isAdmin()){e.target.value='';return alert('매출 엑셀 가져오기는 관리자만 사용할 수 있습니다.')}await importSalesExcel(f);e.target.value=''};$('allSitesExportBtn').onclick=exportAllSites;$('dbDeleteAllBtn').onclick=deleteAllSiteDb;$('dbImportBtn').onclick=()=>canImportSites()?$('dbFile').click():alert('엑셀 DB 등록 권한이 없습니다.');$('dbFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await importWorkbook(f)}catch(err){alert('전체 DB 엑셀 갱신 오류: '+err.message)}e.target.value=''};$('newUserBtn').onclick=()=>{if(!isAdmin())return alert('직원 신규등록은 관리자만 할 수 있습니다.');$('userDlg').showModal();syncRoleForm()};$('usersCurrentGroup').onclick=()=>setUserManagementGroup('current');$('usersRetiredGroup').onclick=()=>setUserManagementGroup('retired');$('usersSelectAllBtn').onclick=selectAllUsers;$('usersClearSelectionBtn').onclick=clearUserSelection;$('usersDeleteSelectedBtn').onclick=deleteSelectedUsers;$('userInfoClose').onclick=()=>$('userInfoDlg').close();$('empRole').onchange=syncRoleForm;$('userForm').onsubmit=createUser;
 
  $('inspectionDashboardRefresh').onclick=()=>loadInspectionDashboard(true);$('inspectionListTable').onclick=e=>{const b=e.target.closest('[data-inspection-sort-click]');if(!b||document.body.classList.contains('columnResizing'))return;const key=b.dataset.inspectionSortClick;inspectionListSort=inspectionListSort.key===key?{key,dir:inspectionListSort.dir==='asc'?'desc':'asc'}:{key,dir:'asc'};renderInspectionList()};bindInspectionListColumnMove($('inspectionListTable'));$('inspectionListFieldsBtn').onclick=setupFields;$('inspectionListSaveChanges').onclick=saveInspectionListDrafts;
  $('inspectionMonthYear').onchange=e=>{inspectionDashSelectedYear=Number(e.target.value)||inspectionCurrentPeriod().year;loadInspectionDashboard(true)};$('inspectionListBack').onclick=()=>showPage('home',false);
@@ -6048,13 +6149,13 @@ openDetail=wrapPortalDataLoader(openDetail,'현장 상세정보',()=>!$('appView
 let ownPermissionRefreshAt=0,ownPermissionRefreshBusy=false;
 async function refreshOwnPermissions(){
  if(!me||ownPermissionRefreshBusy||Date.now()-ownPermissionRefreshAt<15000)return;ownPermissionRefreshBusy=true;ownPermissionRefreshAt=Date.now();
- try{const{data:{session}}=await sb.auth.getSession();if(!session)return;const p=await profileFor(session.user);if(!p?.approved||!p.can_use_staff_portal){await sb.auth.signOut();return}const keys=['name','role','user_category','approved','can_use_staff_portal','can_view_staff_sites','can_view_staff_unwritten','can_view_staff_schedule','can_view_staff_assignment','can_view_all_staff_assignment','can_view_own_staff_schedule','can_edit_staff_schedule','can_view_staff_monthly_schedule','can_edit_staff_monthly_schedule','can_view_staff_daily_log','can_create_staff_sites','can_edit_staff_sites','can_view_money','can_create_money','can_edit_money','can_export_staff_sites','can_view_staff_sales','can_export_staff_sales','can_print_staff_sales','can_import_staff_sites','can_manage_staff_users'];const changed=keys.some(k=>p?.[k]!==me?.[k]);if(changed){me=p;displayFields=sanitizeDisplayFields(displayFields);if(!displayFields.length)displayFields=[...DEFAULT_DISPLAY_FIELDS];siteListColumnOrder=[];invalidateDataCaches('sites');window.STAFF_SCHEDULE_UI?.clear();showApp()}}catch(e){console.warn('권한 새로고침 실패',e)}finally{ownPermissionRefreshBusy=false}
+ try{const{data:{session}}=await sb.auth.getSession();if(!session)return;if(staffDevices&&!await staffDevices.check()){await enterStaffPortal(session);return}const p=await profileFor(session.user);if(!p?.approved||!p.can_use_staff_portal){await sb.auth.signOut({scope:'local'});return}const keys=['name','role','user_category','approved','can_use_staff_portal','can_view_staff_sites','can_view_staff_unwritten','can_view_staff_schedule','can_view_staff_assignment','can_view_all_staff_assignment','can_view_own_staff_schedule','can_edit_staff_schedule','can_view_staff_monthly_schedule','can_edit_staff_monthly_schedule','can_view_staff_daily_log','can_create_staff_sites','can_edit_staff_sites','can_view_money','can_create_money','can_edit_money','can_export_staff_sites','can_view_staff_sales','can_export_staff_sales','can_print_staff_sales','can_import_staff_sites','can_manage_staff_users'];const changed=keys.some(k=>p?.[k]!==me?.[k]);if(changed){me=p;displayFields=sanitizeDisplayFields(displayFields);if(!displayFields.length)displayFields=[...DEFAULT_DISPLAY_FIELDS];siteListColumnOrder=[];invalidateDataCaches('sites');window.STAFF_SCHEDULE_UI?.clear();showApp()}}catch(e){console.warn('권한 새로고침 실패',e)}finally{ownPermissionRefreshBusy=false}
 }
 window.addEventListener('focus',refreshOwnPermissions);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshOwnPermissions()});setInterval(refreshOwnPermissions,60000);
 window.addEventListener('online',()=>{if(uiPreferencesReady)queueUiPreferencesSave(0)});window.addEventListener('pagehide',()=>{if(uiPreferencesSaveTimer)clearTimeout(uiPreferencesSaveTimer);uiPreferencesSaveTimer=null;flushUiPreferencesSave().catch(()=>{})});
 setupPortalDesign();
 sb.auth.onAuthStateChange((event,session)=>{
- if(event==='SIGNED_OUT'){me=null;uiPreferencesReady=false;uiPreferencesAccount=null;invalidateDataCaches('all');showLogin();return}
+ if(event==='SIGNED_OUT'){staffEntryAttempt++;$('staffDeviceGate').classList.add('hidden');$('staffDeviceGate').replaceChildren();me=null;uiPreferencesReady=false;uiPreferencesAccount=null;invalidateDataCaches('all');showLogin();return}
  // 초기 세션은 아래 boot()가 한 번만 처리합니다. 토큰 갱신/재인증 때는 데이터 전체를 다시 읽지 않습니다.
  if(event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED'||event==='SIGNED_IN'||event==='USER_UPDATED')return;
 });boot().catch(e=>{console.error(e);showLogin();notify($('loginMsg'),e.message)});
