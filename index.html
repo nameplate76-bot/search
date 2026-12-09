@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261209-v400';
+  const BUILD='20261209-v401';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -83,6 +83,22 @@
 .siteAddressLinkItem{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0}.siteAddressLinkItem .contactLink{min-width:0;overflow-wrap:anywhere}.siteSecondAddressBox{margin-top:12px}.siteSecondAddressBox>strong{display:block;margin-bottom:8px}
 
 /* V388: notice print action within the notice detail header. */
+.boardPanel.noticeDetail{padding:0}
+.noticeDetail .noticeDetailHeader{padding:24px 28px 17px;background:#edf4ff;border-bottom:1px solid #cdddf4;border-radius:11px 11px 0 0}
+.noticeDetail .boardNoticePrintHeading h3{margin:0;color:#142e54;font-size:clamp(22px,3vw,32px);line-height:1.35;letter-spacing:-.03em;overflow-wrap:anywhere}
+.noticeDetail .boardMeta{color:#405574;font-size:13px;line-height:1.65;margin:10px 0 0}
+.noticeDetail .boardBody{max-width:890px;padding:22px 28px 10px;line-height:1.85;font-size:16px;white-space:normal;overflow-wrap:anywhere}
+.noticeDetail .noticeBodyLine{white-space:pre-wrap;min-height:1.85em}
+.noticeDetail .noticeBodyLine strong{color:#193b68;font-weight:750}
+.noticeDetail .noticeSectionHeading{margin:8px 0;padding:8px 12px;background:#eaf2fd;border-radius:6px;color:#1a4177;font-size:18px;line-height:1.5;white-space:pre-wrap}
+.noticeDetail :is(.boardAttachmentName,.boardActions,.boardDetailMsg){margin-left:28px;margin-right:28px}
+.noticeDetail .boardDetailMsg{margin-bottom:0;padding-bottom:16px}
+@media(max-width:650px){
+ .noticeDetail .noticeDetailHeader,.noticeDetail .boardBody{padding-left:16px;padding-right:16px}
+ .noticeDetail :is(.boardAttachmentName,.boardActions,.boardDetailMsg){margin-left:16px;margin-right:16px}
+ .noticeDetail .boardNoticePrintHeading{gap:8px}
+ .noticeDetail .noticeSectionHeading{font-size:17px}
+}
 .boardNoticePrintHeading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
 .boardNoticePrintHeading h3{flex:1 1 350px;margin-top:0}
 .boardNoticePrintHeading .boardPrintNotice{flex-shrink:0;min-width:110px;white-space:nowrap}
@@ -1423,7 +1439,7 @@ root.createStaffSchedule=function(deps){
  function move(delta){let y=year,m=month;if(mode==='annual'||(mode==='dashboard'&&dashboardPeriod==='annual'))y+=delta;else{m+=delta;if(m===0){m=12;y--}if(m===13){m=1;y++}}if(y<2000||y>2050)return;year=y;month=m;return load()}
  return {open,load,clear,refreshEmployeeDirectory(){employeeRecords=Array.isArray(deps.employeeOptions?.())?deps.employeeOptions():employeeRecords;if(initialized)render()},openRecord(row){if(!row||!deps.access().view)return;edit(row)}};
 };})(typeof window!=='undefined'?window:globalThis);
-</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V400">(()=>{'use strict';
+</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V401">(()=>{'use strict';
 const cfg=window.STAFF_APP_CONFIG, schema=window.STAFF_FIELD_SCHEMA;
 const sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), money=n=>(Number(n||0)).toLocaleString('ko-KR')+'원';
@@ -1852,12 +1868,22 @@ function renderBoardList(kind){
 }
 
 function boardEditorHost(kind){const page=$('page-'+kind);page.querySelector('.boardPanel').classList.add('hidden');page.querySelector('.boardCreate').classList.add('hidden');const root=page.querySelector('.boardEditor');root.classList.remove('hidden');return root}
+function formatNoticeDetailBody(body){
+ return String(body||'내용 없음').split(/\r\n?|\n/).map(line=>{
+  const numberedHeading=line.match(/^\s*(?:[✓✔]\s*)?\d{1,2}[.)]\s+(?!\[|\d)(\S.*)$/u);
+  const content=line.split(/(\*\*[^*\n]+\*\*)/g).map((part,index)=>
+   index%2===1?'<strong>'+esc(part.slice(2,-2))+'</strong>':esc(part)
+  ).join('');
+  return numberedHeading?'<h4 class="noticeSectionHeading">'+content+'</h4>':'<div class="noticeBodyLine">'+(content||'<br>')+'</div>';
+ }).join('');
+}
+
 function showBoardDetail(kind,row){
  if(!row||!boardCan(kind,'view'))return;
  const root=boardEditorHost(kind),modified=kind==='notice'?(row.updated_by_name?'최종 수정: '+new Date(row.updated_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' · 수정자: '+esc(row.updated_by_name):'수정 이력 없음'):'최근 수정: '+new Date(row.updated_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
  const attachmentName=kind==='notice'&&row.file_path?'<div class="boardAttachmentName">첨부파일: '+esc(row.file_name||'첨부 파일')+'</div>':'';
  const fileActions=row.file_path?(kind==='notice'?'<button type="button" class="primary boardOpenFile">열기</button><button type="button" class="ghost boardDownload">다운로드</button>':resourceBoardFiles(row).map((file,index)=>'<button type="button" class="primary boardDownload" data-resource-file="'+index+'">↓ 파일 내려받기 · '+esc(file.file_name)+'</button>').join(' ')):'';
- root.innerHTML='<article class="boardPanel"><div class="boardNoticePrintHeading"><h3>'+esc(row.title)+'</h3>'+(kind==='notice'?'<button type="button" class="primary boardPrintNotice">🖨 인쇄하기</button>':'')+'</div><div class="boardMeta">'+(kind==='resource'?'분류: '+esc(row.category)+' · ':'')+'게시일: '+esc(row.post_date)+' · 등록날짜: '+boardDay(row.created_at)+' · 등록자: '+esc(row.author_name)+'<br>'+modified+'</div><div class="boardBody">'+esc(row.body||'내용 없음')+'</div>'+attachmentName+'<div class="boardActions">'+fileActions+(boardCan(kind,'edit')?'<button type="button" class="primary boardEdit">수정</button>':'')+(boardCan(kind,'delete')?'<button type="button" class="danger boardDelete">삭제</button>':'')+'<button type="button" class="ghost boardBack">목록으로</button></div><p role="status" class="boardDetailMsg"></p></article>';
+ root.innerHTML='<article class="boardPanel'+(kind==='notice'?' noticeDetail':'')+'">'+(kind==='notice'?'<header class="noticeDetailHeader">':'')+'<div class="boardNoticePrintHeading"><h3>'+esc(row.title)+'</h3>'+(kind==='notice'?'<button type="button" class="primary boardPrintNotice">🖨 인쇄하기</button>':'')+'</div><div class="boardMeta">'+(kind==='resource'?'분류: '+esc(row.category)+' · ':'')+'게시일: '+esc(row.post_date)+' · 등록날짜: '+boardDay(row.created_at)+' · 등록자: '+esc(row.author_name)+'<br>'+modified+'</div>'+(kind==='notice'?'</header>':'')+'<div class="boardBody">'+(kind==='notice'?formatNoticeDetailBody(row.body):esc(row.body||'내용 없음'))+'</div>'+attachmentName+'<div class="boardActions">'+fileActions+(boardCan(kind,'edit')?'<button type="button" class="primary boardEdit">수정</button>':'')+(boardCan(kind,'delete')?'<button type="button" class="danger boardDelete">삭제</button>':'')+'<button type="button" class="ghost boardBack">목록으로</button></div><p role="status" class="boardDetailMsg"></p></article>';
  root.querySelector('.boardBack').onclick=()=>loadBoard(kind);if(root.querySelector('.boardPrintNotice'))root.querySelector('.boardPrintNotice').onclick=()=>printNoticePost(row);if(root.querySelector('.boardEdit'))root.querySelector('.boardEdit').onclick=()=>openBoardEditor(kind,row);if(root.querySelector('.boardDelete'))root.querySelector('.boardDelete').onclick=()=>deleteBoardPost(kind,row,root);if(root.querySelector('.boardOpenFile'))root.querySelector('.boardOpenFile').onclick=e=>openBoardFile(kind,row,e.currentTarget);root.querySelectorAll('.boardDownload').forEach(button=>button.onclick=()=>{
   downloadBoardFile(kind,kind==='resource'?resourceBoardFiles(row)[Number(button.dataset.resourceFile)]:row,button);
  });
