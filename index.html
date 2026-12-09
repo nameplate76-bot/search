@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261202-v399';
+  const BUILD='20261209-v400';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -1423,7 +1423,7 @@ root.createStaffSchedule=function(deps){
  function move(delta){let y=year,m=month;if(mode==='annual'||(mode==='dashboard'&&dashboardPeriod==='annual'))y+=delta;else{m+=delta;if(m===0){m=12;y--}if(m===13){m=1;y++}}if(y<2000||y>2050)return;year=y;month=m;return load()}
  return {open,load,clear,refreshEmployeeDirectory(){employeeRecords=Array.isArray(deps.employeeOptions?.())?deps.employeeOptions():employeeRecords;if(initialized)render()},openRecord(row){if(!row||!deps.access().view)return;edit(row)}};
 };})(typeof window!=='undefined'?window:globalThis);
-</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V399">(()=>{'use strict';
+</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V400">(()=>{'use strict';
 const cfg=window.STAFF_APP_CONFIG, schema=window.STAFF_FIELD_SCHEMA;
 const sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), money=n=>(Number(n||0)).toLocaleString('ko-KR')+'원';
@@ -1834,12 +1834,20 @@ async function loadBoard(kind){
  if(seq!==s.seq||account!==me?.id)return;s.rows=data?.rows||[];s.total=Number(data?.total||0);renderBoardList(kind);msg.textContent=`총 ${s.total.toLocaleString('ko-KR')}건 · 최신 등록순`;
  }catch(e){if(seq!==s.seq||account!==me?.id)return;s.rows=[];s.total=0;page.querySelector('.boardCreate').classList.add('hidden');renderBoardList(kind);msg.textContent=boardError(e)}
 }
+function resourceBoardFiles(row){
+ if(!row?.file_path)return [];
+ return [row,...(Array.isArray(row.resource_extra_files)?row.resource_extra_files:[])];
+}
+
 function renderBoardList(kind){
  const s=boardState[kind],page=$('page-'+kind),hasCategory=kind==='resource';
- page.querySelector('.boardList').innerHTML=s.rows.length?'<div class="tableWrap"><table class="boardTable"><thead><tr>'+(hasCategory?'<th>분류</th>':'')+'<th>제목</th><th>게시일</th><th>등록날짜</th><th>등록자</th><th>첨부파일</th></tr></thead><tbody>'+s.rows.map(r=>'<tr>'+(hasCategory?'<td>'+esc(r.category)+'</td>':'')+'<td><button type="button" class="boardTitle" data-board-open="'+esc(r.id)+'">'+esc(r.title)+'</button></td><td>'+esc(r.post_date)+'</td><td>'+boardDay(r.created_at)+'</td><td>'+esc(r.author_name)+'</td><td>'+(r.file_path?(kind==='notice'?'<div class="boardFileList"><button type="button" class="ghost" data-board-open-file="'+esc(r.id)+'">열기</button> <button type="button" class="ghost" data-board-download="'+esc(r.id)+'">다운로드</button></div>':'<button type="button" class="ghost" data-board-download="'+esc(r.id)+'">↓ '+esc(r.file_name)+'</button>'):'-')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="boardEmpty">등록된 내용 또는 검색 결과가 없습니다.</p>';
+ page.querySelector('.boardList').innerHTML=s.rows.length?'<div class="tableWrap"><table class="boardTable"><thead><tr>'+(hasCategory?'<th>분류</th>':'')+'<th>제목</th><th>게시일</th><th>등록날짜</th><th>등록자</th><th>첨부파일</th></tr></thead><tbody>'+s.rows.map(r=>'<tr>'+(hasCategory?'<td>'+esc(r.category)+'</td>':'')+'<td><button type="button" class="boardTitle" data-board-open="'+esc(r.id)+'">'+esc(r.title)+'</button></td><td>'+esc(r.post_date)+'</td><td>'+boardDay(r.created_at)+'</td><td>'+esc(r.author_name)+'</td><td>'+(r.file_path?(kind==='notice'?'<div class="boardFileList"><button type="button" class="ghost" data-board-open-file="'+esc(r.id)+'">열기</button> <button type="button" class="ghost" data-board-download="'+esc(r.id)+'">다운로드</button></div>':resourceBoardFiles(r).map((file,index)=>'<button type="button" class="ghost" data-board-download="'+esc(r.id)+'" data-resource-file="'+index+'">↓ '+esc(file.file_name)+'</button>').join(' ')):'-')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="boardEmpty">등록된 내용 또는 검색 결과가 없습니다.</p>';
  page.querySelectorAll('[data-board-open]').forEach(b=>b.onclick=()=>showBoardDetail(kind,s.rows.find(r=>r.id===b.dataset.boardOpen)));
  page.querySelectorAll('[data-board-open-file]').forEach(b=>b.onclick=()=>openBoardFile(kind,s.rows.find(r=>r.id===b.dataset.boardOpenFile),b));
- page.querySelectorAll('[data-board-download]').forEach(b=>b.onclick=()=>downloadBoardFile(kind,s.rows.find(r=>r.id===b.dataset.boardDownload),b));
+ page.querySelectorAll('[data-board-download]').forEach(b=>b.onclick=()=>{
+  const row=s.rows.find(r=>r.id===b.dataset.boardDownload);
+  downloadBoardFile(kind,hasCategory?resourceBoardFiles(row)[Number(b.dataset.resourceFile)]:row,b);
+ });
  page.querySelector('.boardPrev').disabled=s.offset===0;page.querySelector('.boardNext').disabled=s.offset+50>=s.total;page.querySelector('.boardPager span').textContent=s.total?(Math.floor(s.offset/50)+1)+' / '+Math.ceil(s.total/50)+' 페이지':'0건';
 }
 
@@ -1848,9 +1856,11 @@ function showBoardDetail(kind,row){
  if(!row||!boardCan(kind,'view'))return;
  const root=boardEditorHost(kind),modified=kind==='notice'?(row.updated_by_name?'최종 수정: '+new Date(row.updated_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' · 수정자: '+esc(row.updated_by_name):'수정 이력 없음'):'최근 수정: '+new Date(row.updated_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
  const attachmentName=kind==='notice'&&row.file_path?'<div class="boardAttachmentName">첨부파일: '+esc(row.file_name||'첨부 파일')+'</div>':'';
- const fileActions=row.file_path?(kind==='notice'?'<button type="button" class="primary boardOpenFile">열기</button><button type="button" class="ghost boardDownload">다운로드</button>':'<button type="button" class="primary boardDownload">↓ 파일 내려받기 · '+esc(row.file_name)+'</button>'):'';
+ const fileActions=row.file_path?(kind==='notice'?'<button type="button" class="primary boardOpenFile">열기</button><button type="button" class="ghost boardDownload">다운로드</button>':resourceBoardFiles(row).map((file,index)=>'<button type="button" class="primary boardDownload" data-resource-file="'+index+'">↓ 파일 내려받기 · '+esc(file.file_name)+'</button>').join(' ')):'';
  root.innerHTML='<article class="boardPanel"><div class="boardNoticePrintHeading"><h3>'+esc(row.title)+'</h3>'+(kind==='notice'?'<button type="button" class="primary boardPrintNotice">🖨 인쇄하기</button>':'')+'</div><div class="boardMeta">'+(kind==='resource'?'분류: '+esc(row.category)+' · ':'')+'게시일: '+esc(row.post_date)+' · 등록날짜: '+boardDay(row.created_at)+' · 등록자: '+esc(row.author_name)+'<br>'+modified+'</div><div class="boardBody">'+esc(row.body||'내용 없음')+'</div>'+attachmentName+'<div class="boardActions">'+fileActions+(boardCan(kind,'edit')?'<button type="button" class="primary boardEdit">수정</button>':'')+(boardCan(kind,'delete')?'<button type="button" class="danger boardDelete">삭제</button>':'')+'<button type="button" class="ghost boardBack">목록으로</button></div><p role="status" class="boardDetailMsg"></p></article>';
- root.querySelector('.boardBack').onclick=()=>loadBoard(kind);if(root.querySelector('.boardPrintNotice'))root.querySelector('.boardPrintNotice').onclick=()=>printNoticePost(row);if(root.querySelector('.boardEdit'))root.querySelector('.boardEdit').onclick=()=>openBoardEditor(kind,row);if(root.querySelector('.boardDelete'))root.querySelector('.boardDelete').onclick=()=>deleteBoardPost(kind,row,root);if(root.querySelector('.boardOpenFile'))root.querySelector('.boardOpenFile').onclick=e=>openBoardFile(kind,row,e.currentTarget);if(root.querySelector('.boardDownload'))root.querySelector('.boardDownload').onclick=e=>downloadBoardFile(kind,row,e.currentTarget);
+ root.querySelector('.boardBack').onclick=()=>loadBoard(kind);if(root.querySelector('.boardPrintNotice'))root.querySelector('.boardPrintNotice').onclick=()=>printNoticePost(row);if(root.querySelector('.boardEdit'))root.querySelector('.boardEdit').onclick=()=>openBoardEditor(kind,row);if(root.querySelector('.boardDelete'))root.querySelector('.boardDelete').onclick=()=>deleteBoardPost(kind,row,root);if(root.querySelector('.boardOpenFile'))root.querySelector('.boardOpenFile').onclick=e=>openBoardFile(kind,row,e.currentTarget);root.querySelectorAll('.boardDownload').forEach(button=>button.onclick=()=>{
+  downloadBoardFile(kind,kind==='resource'?resourceBoardFiles(row)[Number(button.dataset.resourceFile)]:row,button);
+ });
 }
 
 function printNoticePost(row){
@@ -1878,32 +1888,57 @@ function openBoardEditor(kind,row=null){
  if(!boardCan(kind,row?'edit':'create'))return;
  boardState[kind].edit=row;const root=boardEditorHost(kind),fileRequired=kind==='resource'&&!row;
  const category=kind==='resource'?'<label>분류 *<select name="category">'+['점검표 양식','공문 양식','기타'].map(c=>'<option'+(c===row?.category?' selected':'')+'>'+c+'</option>').join('')+'</select></label>':'';
- const currentFile=row?.file_path?'현재 파일: '+esc(row.file_name)+' · 새 파일을 선택하면 교체합니다. ':'필요한 경우 파일을 첨부하세요. ';
- root.innerHTML='<form class="boardPanel boardEditForm"><h3>'+BOARD_KINDS[kind]+' '+(row?'수정':'등록')+'</h3><div class="boardEditGrid"><label>게시일 *<input name="post_date" type="date" required value="'+esc(row?.post_date||boardDay(new Date()))+'"></label><label>등록날짜<input readonly value="'+(row?boardDay(row.created_at):'저장 시 자동 기록')+'"></label><label>등록자<input readonly value="'+esc(row?.author_name||String(me?.name||'').trim()||'사원명 미등록')+'"></label>'+category+'<label class="boardWide">제목 *<input name="title" required maxlength="200" value="'+esc(row?.title||'')+'"></label><label class="boardWide">내용'+(kind==='notice'?' *':'')+'<textarea name="body" rows="10" maxlength="50000" '+(kind==='notice'?'required':'')+'>'+esc(row?.body||'')+'</textarea></label><label class="boardWide">첨부파일 '+(row?.file_path?'교체(선택)':'(선택)')+'<input type="file" name="file" '+(fileRequired?'required':'')+'><small>'+currentFile+'최대 20MB, 게시물 1건당 파일 1개</small></label></div><div class="boardActions"><button type="submit" class="primary">저장</button><button type="button" class="ghost boardCancel">취소</button></div><p class="boardEditMsg" role="status" aria-live="polite"></p></form>';
+ const resource=kind==='resource';
+ const currentFile=resource&&row?.file_path?'현재 파일: '+resourceBoardFiles(row).map(file=>esc(file.file_name)).join(', ')+' · 새 파일을 선택하면 첨부 목록을 교체합니다. ':row?.file_path?'현재 파일: '+esc(row.file_name)+' · 새 파일을 선택하면 교체합니다. ':'필요한 경우 파일을 첨부하세요. ';
+ root.innerHTML='<form class="boardPanel boardEditForm"><h3>'+BOARD_KINDS[kind]+' '+(row?'수정':'등록')+'</h3><div class="boardEditGrid"><label>게시일 *<input name="post_date" type="date" required value="'+esc(row?.post_date||boardDay(new Date()))+'"></label><label>등록날짜<input readonly value="'+(row?boardDay(row.created_at):'저장 시 자동 기록')+'"></label><label>등록자<input readonly value="'+esc(row?.author_name||String(me?.name||'').trim()||'사원명 미등록')+'"></label>'+category+'<label class="boardWide">제목 *<input name="title" required maxlength="200" value="'+esc(row?.title||'')+'"></label><label class="boardWide">내용'+(kind==='notice'?' *':'')+'<textarea name="body" rows="10" maxlength="50000" '+(kind==='notice'?'required':'')+'>'+esc(row?.body||'')+'</textarea></label><label class="boardWide">첨부파일 '+(row?.file_path?'교체(선택)':'(선택)')+'<input type="file" name="file" '+(fileRequired?'required':'')+(resource?' multiple':'')+'><small>'+currentFile+(resource?'파일당 최대 20MB · 여러 파일 선택 가능':'최대 20MB, 게시물 1건당 파일 1개')+'</small></label></div><div class="boardActions"><button type="submit" class="primary">저장</button><button type="button" class="ghost boardCancel">취소</button></div><p class="boardEditMsg" role="status" aria-live="polite"></p></form>';
  const form=root.querySelector('form');form.onsubmit=e=>{e.preventDefault();saveBoardPost(kind,row,form)};root.querySelector('.boardCancel').onclick=()=>row?showBoardDetail(kind,row):loadBoard(kind);
 }
 
 async function cleanupBoardFile(path){if(!path)return '';try{const {error}=await sb.storage.from('staff-board-files').remove([path]);if(error)throw error;return ''}catch(e){return ' 이전 또는 임시 첨부파일 정리에 실패했습니다. 관리자에게 파일 저장소 정리를 요청하세요.'}}
 async function saveBoardPost(kind,row,form){
  if(form.dataset.saving==='true'||!boardCan(kind,row?'edit':'create'))return;
- const msg=form.querySelector('.boardEditMsg'),buttons=[...form.querySelectorAll('button')],account=me?.id;let uploaded=null,committed=false;
+ const msg=form.querySelector('.boardEditMsg'),buttons=[...form.querySelectorAll('button')],account=me?.id;const uploaded=[];let committed=false;
  try{
   if(!form.reportValidity())return;
   if(!row&&!String(me?.name||'').trim())throw new Error('사원명이 등록되어 있지 않습니다. 사용자 관리에서 사원명을 등록한 후 다시 시도하세요.');
   const title=form.elements.title.value.trim(),body=form.elements.body.value.trim();if(!title||kind==='notice'&&!body)throw new Error('필수 내용을 입력하세요.');
-  const file=form.elements.file?.files?.[0];if(file&&(file.size<1||file.size>20*1024*1024))throw new Error('첨부파일은 0보다 크고 20MB 이하여야 합니다.');
+  const files=Array.from(form.elements.file?.files||[]);
+  if(kind==='notice')files.splice(1);
+  if(files.some(file=>file.size<1||file.size>20*1024*1024))throw new Error('첨부파일은 0보다 크고 20MB 이하여야 합니다.');
   form.dataset.saving='true';buttons.forEach(b=>b.disabled=true);msg.textContent='저장 중…';
   const payload={kind,title,body,post_date:form.elements.post_date.value,category:form.elements.category?.value||''};
-  if(file){uploaded=kind+'/'+account+'/'+uuid();const {error}=await sb.storage.from('staff-board-files').upload(uploaded,file,{upsert:false,contentType:kind==='notice'?(file.type||'application/octet-stream'):'application/octet-stream'});if(error)throw error;Object.assign(payload,{file_path:uploaded,file_name:file.name,file_size:file.size})}
+  const attachments=[];
+  for(const file of files){
+   if(account!==me?.id)throw new Error('로그인 사용자가 변경되었습니다.');
+   const path=kind+'/'+account+'/'+uuid();
+   const {error}=await sb.storage.from('staff-board-files').upload(path,file,{upsert:false,contentType:kind==='notice'?(file.type||'application/octet-stream'):'application/octet-stream'});
+   if(error)throw error;
+   uploaded.push(path);
+   attachments.push({file_path:path,file_name:file.name,file_size:file.size});
+  }
+  if(attachments.length){
+   Object.assign(payload,attachments[0]);
+   if(kind==='resource'&&(attachments.length>1||resourceBoardFiles(row).length>1)){
+    payload.resource_extra_files=attachments.slice(1);
+   }
+  }
   if(account!==me?.id)throw new Error('로그인 사용자가 변경되었습니다.');
   let q=sb.from('staff_board_posts');q=row?q.update(payload).eq('id',row.id).eq('updated_at',row.updated_at):q.insert(payload);
   const {data,error}=await q.select('id');if(error)throw error;if(!data?.length)throw new Error('권한이 변경되었거나 다른 사용자가 수정했습니다. 목록을 새로고침해 주세요.');committed=true;
-  const warning=uploaded&&row?.file_path?await cleanupBoardFile(row.file_path):'';if(account!==me?.id)return;boardState[kind].offset=0;await loadBoard(kind);if(warning)$('page-'+kind).querySelector('.boardStatus').textContent='저장되었습니다.'+warning;
- }catch(e){const warning=uploaded&&!committed?await cleanupBoardFile(uploaded):'';if(account===me?.id)msg.textContent=boardError(e)+warning}
+  const warning=uploaded.length&&row?.file_path?await cleanupBoardPostFiles(kind,row):'';if(account!==me?.id)return;boardState[kind].offset=0;await loadBoard(kind);if(warning)$('page-'+kind).querySelector('.boardStatus').textContent='저장되었습니다.'+warning;
+ }catch(e){const warning=!committed?await cleanupBoardFiles(uploaded):'';if(account===me?.id)msg.textContent=boardError(e)+warning}
  finally{delete form.dataset.saving;buttons.forEach(b=>b.disabled=false)}
 }
 
-async function deleteBoardPost(kind,row,root){if(root.dataset.deleting==='true'||!boardCan(kind,'delete')||!confirm(`“${row.title}”을 삭제할까요?`))return;const msg=root.querySelector('.boardDetailMsg'),buttons=[...root.querySelectorAll('button')],account=me?.id;try{root.dataset.deleting='true';buttons.forEach(b=>b.disabled=true);msg.textContent='삭제 중…';const {data,error}=await sb.from('staff_board_posts').delete().eq('id',row.id).eq('updated_at',row.updated_at).select('id');if(error)throw error;if(!data?.length)throw new Error('권한이 변경되었거나 다른 사용자가 수정했습니다. 목록을 새로고침해 주세요.');const warning=await cleanupBoardFile(row.file_path);if(account!==me?.id)return;boardState[kind].offset=0;await loadBoard(kind);if(warning)$('page-'+kind).querySelector('.boardStatus').textContent='게시물은 삭제되었습니다.'+warning}catch(e){if(account===me?.id)msg.textContent=boardError(e)}finally{delete root.dataset.deleting;buttons.forEach(b=>b.disabled=false)}}
+async function cleanupBoardFiles(paths){
+ const warnings=await Promise.all(paths.map(cleanupBoardFile));
+ return warnings.find(Boolean)||'';
+}
+function cleanupBoardPostFiles(kind,row){
+ return kind==='resource'?cleanupBoardFiles(resourceBoardFiles(row).map(file=>file.file_path)):cleanupBoardFile(row.file_path);
+}
+
+async function deleteBoardPost(kind,row,root){if(root.dataset.deleting==='true'||!boardCan(kind,'delete')||!confirm(`“${row.title}”을 삭제할까요?`))return;const msg=root.querySelector('.boardDetailMsg'),buttons=[...root.querySelectorAll('button')],account=me?.id;try{root.dataset.deleting='true';buttons.forEach(b=>b.disabled=true);msg.textContent='삭제 중…';const {data,error}=await sb.from('staff_board_posts').delete().eq('id',row.id).eq('updated_at',row.updated_at).select('id');if(error)throw error;if(!data?.length)throw new Error('권한이 변경되었거나 다른 사용자가 수정했습니다. 목록을 새로고침해 주세요.');const warning=await cleanupBoardPostFiles(kind,row);if(account!==me?.id)return;boardState[kind].offset=0;await loadBoard(kind);if(warning)$('page-'+kind).querySelector('.boardStatus').textContent='게시물은 삭제되었습니다.'+warning}catch(e){if(account===me?.id)msg.textContent=boardError(e)}finally{delete root.dataset.deleting;buttons.forEach(b=>b.disabled=false)}}
 async function openBoardFile(kind,row,button){
  if(!row?.file_path||!boardCan(kind,'view'))return;
  const account=me?.id,tab=window.open('about:blank','_blank');
