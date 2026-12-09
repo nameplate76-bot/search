@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261209-v407';
+  const BUILD='20261209-v408';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -1499,7 +1499,7 @@ root.createStaffSchedule=function(deps){
  function move(delta){let y=year,m=month;if(mode==='annual'||(mode==='dashboard'&&dashboardPeriod==='annual'))y+=delta;else{m+=delta;if(m===0){m=12;y--}if(m===13){m=1;y++}}if(y<2000||y>2050)return;year=y;month=m;return load()}
  return {open,load,clear,refreshEmployeeDirectory(){employeeRecords=Array.isArray(deps.employeeOptions?.())?deps.employeeOptions():employeeRecords;if(initialized)render()},openRecord(row){if(!row||!deps.access().view)return;edit(row)}};
 };})(typeof window!=='undefined'?window:globalThis);
-</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V407">(()=>{'use strict';
+</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V408">(()=>{'use strict';
 const cfg=window.STAFF_APP_CONFIG, schema=window.STAFF_FIELD_SCHEMA;
 const sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), money=n=>(Number(n||0)).toLocaleString('ko-KR')+'원';
@@ -3998,8 +3998,8 @@ function runQuantityPrint(){
  if(!w)return alert('출력 창을 열 수 없습니다. 팝업 차단을 해제해 주세요.');
  const title=`확정수량_${String(quantityPrintRow?.site_name||'현장').replace(/[\/:*?"<>|]/g,'_')}`;
  const mobile=/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)||(window.matchMedia&&window.matchMedia('(max-width: 720px)').matches);
- const toolbarStyle=`.qtyMobileToolbar{position:sticky;top:0;z-index:9999;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#102c60;color:white;font-family:system-ui,sans-serif;box-shadow:0 2px 12px #0002}.qtyMobileToolbar button{border:0;border-radius:8px;padding:12px 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px}.qtyMobileToolbar{flex-wrap:wrap}.qtyMobileToolbar #qtyPdfStatus{margin:0;flex-basis:100%;font-size:13px}.qtyMobileToolbar #qtyPdfStatus a{color:white}.qtyMobileToolbar .qtyPrint{background:#3478ee;color:white}.qtyMobileToolbar .qtyToolbarTitle{font-weight:700;font-size:14px}.qtyPrintWrap{overflow-x:auto;padding:16px 8px 40px}.qtyPrintWrap .qtySheet{max-width:none}@media screen and (max-width:720px){body{margin:0!important}.qtyPrintWrap{display:flex;justify-content:flex-start}.qtySheet{flex-shrink:0}}@media print{.qtyMobileToolbar{display:none!important}.qtyPrintWrap{padding:0;overflow:visible}.qtyPrintWrap .qtySheet{width:100%}}`;
- const toolbar=`<div class="qtyMobileToolbar" role="navigation" aria-label="확정수량 출력 메뉴"><span class="qtyToolbarTitle">확정수량</span><button class="qtyPrint" id="qtyPrintBtn" type="button">인쇄</button>${mobile?'<button class="qtyPrint" id="qtySavePdf" type="button">PDF 저장</button><p id="qtyPdfStatus" role="status" hidden></p>':''}</div>`;
+ const toolbarStyle=`.qtyMobileToolbar{position:sticky;top:0;z-index:9999;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#102c60;color:white;font-family:system-ui,sans-serif;box-shadow:0 2px 12px #0002}.qtyMobileToolbar button{border:0;border-radius:8px;padding:12px 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px}.qtyMobileToolbar{flex-wrap:wrap}.qtyMobileToolbar .qtyMobileActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto}.qtyMobileToolbar .qtyMobileActions button{padding-inline:10px}.qtyMobileToolbar .qtyClose{background:#fff;color:#12346e}.qtyMobileToolbar #qtyPdfStatus{margin:0;flex-basis:100%;font-size:13px}.qtyMobileToolbar #qtyPdfStatus a{color:white}.qtyMobileToolbar .qtyPrint{background:#3478ee;color:white}.qtyMobileToolbar .qtyToolbarTitle{font-weight:700;font-size:14px}.qtyPrintWrap{overflow-x:auto;padding:16px 8px 40px}.qtyPrintWrap .qtySheet{max-width:none}@media screen and (max-width:720px){body{margin:0!important}.qtyPrintWrap{display:flex;justify-content:flex-start}.qtySheet{flex-shrink:0}}@media print{.qtyMobileToolbar{display:none!important}.qtyPrintWrap{padding:0;overflow:visible}.qtyPrintWrap .qtySheet{width:100%}}`;
+ const toolbar=`<div class="qtyMobileToolbar" role="navigation" aria-label="확정수량 출력 메뉴"><span class="qtyToolbarTitle">확정수량</span>${mobile?'<div class="qtyMobileActions">':''}<button class="qtyPrint" id="qtyPrintBtn" type="button">인쇄</button>${mobile?'<button class="qtyPrint" id="qtySavePdf" type="button">PDF 저장</button><button class="qtyClose" id="qtyCloseBtn" type="button">닫기</button></div><p id="qtyPdfStatus" role="status" hidden></p>':''}</div>`;
  w.document.open();
  w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>${esc(title)}</title><style>${quantityPrintCss()}${toolbarStyle}</style><style>
 #staffDeviceGate { margin-top: 12px; }
@@ -4008,7 +4008,16 @@ function runQuantityPrint(){
 </style>
 </head><body>${toolbar}<main class="qtyPrintWrap">${quantityPrintSheetHtml(quantityPrintRow)}</main><script>document.getElementById('qtyPrintBtn').addEventListener('click',()=>window.print());window.addEventListener('load',()=>{if(!${mobile})setTimeout(()=>{window.focus();window.print()},250)});<\/script></body></html>`);
  w.document.close();
- if(mobile)w.document.getElementById('qtySavePdf').onclick=()=>saveQuantityPdf(w,title);
+ if(mobile){
+  w.document.getElementById('qtySavePdf').onclick=()=>saveQuantityPdf(w,title);
+  const returnUrl=window.location.href;
+  w.document.getElementById('qtyCloseBtn').onclick=()=>{
+   w.close();
+   if(w.closed)return;
+   if(w.history.length>1)w.history.back();
+   else w.location.replace(returnUrl);
+  };
+ }
 }
 
 async function saveQuantityPdf(printWindow,title){
