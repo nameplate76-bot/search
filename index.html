@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261209-v409';
+  const BUILD='20261215-v410';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -689,6 +689,86 @@ article[data-contract-period-color="1"]{background-color:#e7f1ff!important}
 #staffDeviceGate { margin-top: 12px; }
 #staffDeviceGate input, #staffDeviceGate button { margin: 0 6px 6px 0; }
 .userInfoPermissions [data-staff-device-controls] > *, .userInfoPermissions li > button { margin: 4px; }
+</style>
+<style id="schedule-viewer-controls-v410">
+#page-schedule[data-schedule-viewer] :is(.scheduleKindTabs,.scheduleToolbar,.scheduleDashboardPeriodButtons) button:not(.hidden),
+#page-schedule[data-schedule-viewer] #regularScheduleHeaderActions button:not(.hidden),
+#page-schedule[data-schedule-viewer] .scheduleToolbar select {
+  box-sizing:border-box;
+  min-height:44px;
+  border-radius:8px;
+  padding:6px 8px;
+  font-size:14px;
+  line-height:1.25;
+}
+#page-schedule[data-schedule-viewer] .scheduleToolbar {
+  align-items:flex-start;
+  gap:12px;
+}
+#page-schedule[data-schedule-viewer] .scheduleLeftTools {
+  display:flex;
+  flex:1 1 440px;
+  flex-wrap:wrap;
+  align-items:center;
+  min-width:0;
+  gap:8px;
+}
+#page-schedule[data-schedule-viewer] :is(.scheduleTabs,.scheduleInlineActions,.scheduleKindTabs) {
+  gap:8px;
+}
+#page-schedule[data-schedule-viewer] :is(.scheduleTabs,.scheduleInlineActions,.scheduleKindTabs,.scheduleDashboardPeriodButtons) button:not(.hidden) {
+  width:128px;
+  min-width:0;
+  word-break:keep-all;
+}
+#page-schedule[data-schedule-viewer] .schedulePeriodPicker {
+  flex:0 1 auto;
+  flex-wrap:wrap;
+  justify-content:flex-start;
+  gap:8px;
+}
+#page-schedule[data-schedule-viewer] .scheduleSelectors {
+  flex-wrap:nowrap;
+  gap:8px;
+}
+#page-schedule[data-schedule-viewer] .schedulePeriodPicker :is(button,select) {
+  width:88px;
+  min-width:0;
+}
+@media (max-width:750px) {
+  #page-schedule[data-schedule-viewer] :is(.scheduleToolbar,.scheduleLeftTools,.schedulePeriodPicker) {
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    width:100%;
+    flex-basis:auto;
+    min-width:0;
+  }
+  #page-schedule[data-schedule-viewer] :is(.scheduleLeftTools,.schedulePeriodPicker) {
+    gap:8px;
+  }
+  #page-schedule[data-schedule-viewer] :is(.scheduleKindTabs,.scheduleTabs,.scheduleInlineActions) {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #page-schedule[data-schedule-viewer] :is(.scheduleKindTabs,.scheduleTabs,.scheduleInlineActions) button:not(.hidden),
+  #page-schedule[data-schedule-viewer] .schedulePeriodPicker :is(button,select) {
+    width:100%;
+    min-width:0;
+  }
+  #page-schedule[data-schedule-viewer] .schedulePeriodHeading button {
+    flex:1;
+  }
+  #page-schedule[data-schedule-viewer] .scheduleSelectors {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:stretch;
+    flex:auto;
+  }
+  #page-schedule[data-schedule-viewer] .schedulePeriodSelects {
+    grid-column:1 / -1;
+  }
+}
 </style>
 </head>
 <body>
@@ -1505,7 +1585,7 @@ root.createStaffSchedule=function(deps){
  function move(delta){let y=year,m=month;if(mode==='annual'||(mode==='dashboard'&&dashboardPeriod==='annual'))y+=delta;else{m+=delta;if(m===0){m=12;y--}if(m===13){m=1;y++}}if(y<2000||y>2050)return;year=y;month=m;return load()}
  return {open,load,clear,refreshEmployeeDirectory(){employeeRecords=Array.isArray(deps.employeeOptions?.())?deps.employeeOptions():employeeRecords;if(initialized)render()},openRecord(row){if(!row||!deps.access().view)return;edit(row)}};
 };})(typeof window!=='undefined'?window:globalThis);
-</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V409">(()=>{'use strict';
+</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V410">(()=>{'use strict';
 const cfg=window.STAFF_APP_CONFIG, schema=window.STAFF_FIELD_SCHEMA;
 const sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), money=n=>(Number(n||0)).toLocaleString('ko-KR')+'원';
@@ -6338,6 +6418,7 @@ function openSchedulePage(){
   tab.classList.toggle('primary',selected);
   $(kind+'SchedulePanel').classList.toggle('hidden',!selected);
  }
+ $('page-schedule').toggleAttribute('data-schedule-viewer',!isAdmin());
  $('regularScheduleHeaderActions').classList.toggle('hidden',activeScheduleTab!=='regular'||!allowed.regular);
  if(allowed[activeScheduleTab]){
   return activeScheduleTab==='monthly'?monthlyInspection.open():window.STAFF_SCHEDULE_UI.open();
