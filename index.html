@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261215-v411';
+  const BUILD='20261221-v413';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -1612,7 +1612,7 @@ root.createStaffSchedule=function(deps){
  function move(delta){let y=year,m=month;if(mode==='annual'||(mode==='dashboard'&&dashboardPeriod==='annual'))y+=delta;else{m+=delta;if(m===0){m=12;y--}if(m===13){m=1;y++}}if(y<2000||y>2050)return;year=y;month=m;return load()}
  return {open,load,clear,refreshEmployeeDirectory(){employeeRecords=Array.isArray(deps.employeeOptions?.())?deps.employeeOptions():employeeRecords;if(initialized)render()},openRecord(row){if(!row||!deps.access().view)return;edit(row)}};
 };})(typeof window!=='undefined'?window:globalThis);
-</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V411">(()=>{'use strict';
+</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V413">(()=>{'use strict';
 const cfg=window.STAFF_APP_CONFIG, schema=window.STAFF_FIELD_SCHEMA;
 const sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), money=n=>(Number(n||0)).toLocaleString('ko-KR')+'원';
@@ -4766,12 +4766,40 @@ function normalizeReportOwnerName(raw){
  return name||'미배정';
 }
 function reportOwnerName(r){return normalizeReportOwnerName(r?.document_owner||reportValue(r,19)||'')}
+function scopeUnwrittenDashboard(rows,exemptions,sites,profile,admin){
+ if(admin)return {rows,exemptions};
+ const name=String(profile?.name??'').trim();
+ const owner=name?normalizeReportOwnerName(name):'미배정';
+ if(owner==='미배정')return {rows:[],exemptions:[]};
+
+ const ownsReport=row=>reportOwnerName(row)===owner;
+ const ownRows=rows.filter(ownsReport);
+ const ownIds=new Set(ownRows.map(row=>Number(row.source_id)));
+ // The site search can identify the current owner even when an exemption
+ // removed the report from the unwritten view.
+ for(const site of sites){
+  const id=Number(site.source_id);
+  if(ownsReport(site))ownIds.add(id);
+  else ownIds.delete(id);
+ }
+ return {
+  rows:ownRows.filter(row=>ownIds.has(Number(row.source_id))),
+  exemptions:exemptions.filter(row=>ownIds.has(Number(row.source_id)))
+ };
+}
 function parseLocalDate(v,col){v=normalizeCell(v,col);if(!v)return null;const s=String(v).trim();let m=s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);if(m){const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return Number.isNaN(d.getTime())?null:d}if(/^\d+(\.\d+)?$/.test(s)){const x=excelDate(Number(s));if(x!==s)return parseLocalDate(x,col)}return null}
 function elapsedFromReceipt(r){const d=parseLocalDate(reportValue(r,27),27);if(!d)return null;const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());return Math.max(0,Math.floor((today-d)/86400000))}
 function elapsedClass(days){if(days===null)return'';if(days>=30)return'elapsedDanger';if(days>=14)return'elapsedWarn';if(days>=7)return'elapsedWatch';return'elapsedNormal'}
 function setUnwrittenListFilter(mode,owner){
  if(mode!==unwrittenListMode||owner!==unwrittenOwnerFilter)unwrittenPrintSelection.selectedIds.clear();
  unwrittenListMode=mode;unwrittenOwnerFilter=owner;
+}
+function revealMobileUnwrittenList(){
+ if(window.matchMedia('(min-width:801px)').matches)return;
+ const title=$('unwrittenListTitle');
+ const topbar=document.querySelector('.topbar');
+ title.closest('.unwrittenListSection').style.scrollMarginTop=(Math.max(0,topbar?.getBoundingClientRect().height||0)+12)+'px';
+ title.closest('.unwrittenListSection').scrollIntoView({block:'start'});
 }
 function renderUnwrittenDashboardSummary(){
  const summary=$('unwrittenSummary'),owners=$('unwrittenOwners');
@@ -4788,10 +4816,10 @@ function renderUnwrittenDashboardSummary(){
   ['over30','파일접수 30일 이상',over30,'danger']
  ];
  summary.innerHTML=cards.map(([mode,label,count,kind])=>`<button type="button" class="unwrittenKpi ${kind} ${unwrittenListMode===mode?'selected':''}" data-unwritten-mode="${mode}" aria-pressed="${unwrittenListMode===mode}" title="${label} 현장 목록 보기"><span>${label}</span><b>${count.toLocaleString()}건</b></button>`).join('');
- summary.querySelectorAll('[data-unwritten-mode]').forEach(b=>b.onclick=()=>{setUnwrittenListFilter(b.dataset.unwrittenMode,'all');renderUnwrittenDashboardSummary()});
+ summary.querySelectorAll('[data-unwritten-mode]').forEach(b=>b.onclick=()=>{setUnwrittenListFilter(b.dataset.unwrittenMode,'all');renderUnwrittenDashboardSummary();revealMobileUnwrittenList()});
  owners.closest('.unwrittenOwnerSection').hidden=unwrittenListMode==='exempt';
  owners.innerHTML=`<button class="ownerCard ${unwrittenOwnerFilter==='all'?'active':''}" data-owner="all"><span>전체</span><b>${unwrittenRows.length.toLocaleString()}건</b></button>`+groupedEmployeeNames(ownerEntries.map(([name])=>name).filter(n=>n!=='미배정')).map(([group,names])=>`<section class="ownerGroup"><h4>${group}</h4>${names.map(name=>{const count=ownerMap.get(name)||0;return `<button class="ownerCard ${unwrittenOwnerFilter===name?'active':''}" data-owner="${esc(name)}"><span>${esc(name)}</span><b>${count.toLocaleString()}건</b></button>`}).join('')}</section>`).join('')+(ownerMap.has('미배정')?`<section class="ownerGroup"><h4>미배정</h4><button class="ownerCard ${unwrittenOwnerFilter==='미배정'?'active':''}" data-owner="미배정"><span>미배정</span><b>${ownerMap.get('미배정').toLocaleString()}건</b></button></section>`:'');
- owners.querySelectorAll('[data-owner]').forEach(b=>b.onclick=()=>{setUnwrittenListFilter(unwrittenListMode,b.dataset.owner);renderUnwrittenList();owners.querySelectorAll('[data-owner]').forEach(x=>x.classList.toggle('active',x===b))});
+ owners.querySelectorAll('[data-owner]').forEach(b=>b.onclick=()=>{setUnwrittenListFilter(unwrittenListMode,b.dataset.owner);renderUnwrittenList();owners.querySelectorAll('[data-owner]').forEach(x=>x.classList.toggle('active',x===b));revealMobileUnwrittenList()});
  renderUnwrittenList();
 }
 async function loadUnwrittenDashboard(force=false){
@@ -4827,8 +4855,8 @@ async function loadUnwrittenDashboard(force=false){
    fetchPaged('staff_site_search_list','*',q=>q.order('excel_row',{ascending:true})).catch(error=>{console.warn('점검 불필요 미작성 보완 조회 실패',error);return []})
   ]);
   if(!current())return;
-  unwrittenExemptions=exemptions;
-  const exemptIds=new Set(unwrittenExemptions.map(x=>Number(x.source_id)));
+
+
   // DB에서 실제 종료일과 보고서 완료일로 선별한 목록을 사용합니다.
   const byId=new Map(rows.map(r=>[Number(r.source_id),r]));
   for(const site of specialRows){
@@ -4847,7 +4875,10 @@ async function loadUnwrittenDashboard(force=false){
    const safe=[...vals];if(receivedNoInspection&&!String(safe[26]??'').trim())safe[26]=huangReceipt;
    byId.set(id,{...site,source_id:id,safe_values:safe,document_owner:owner,receipt_date:site.receipt_date||huangReceipt,field_end:receivedNoInspection?'점검 불필요':(site.field_end||raw(30)||''),_noInspectionReceipt:receivedNoInspection,_assignedIncomplete:assignedIncomplete});
   }
-  unwrittenSourceRows=[...byId.values()].sort((a,b)=>(Number(a.excel_row)||0)-(Number(b.excel_row)||0));
+  const scoped=scopeUnwrittenDashboard([...byId.values()],exemptions,specialRows,me,isAdmin());
+  unwrittenExemptions=scoped.exemptions;
+  const exemptIds=new Set(unwrittenExemptions.map(row=>Number(row.source_id)));
+  unwrittenSourceRows=scoped.rows.sort((a,b)=>(Number(a.excel_row)||0)-(Number(b.excel_row)||0));
   unwrittenRows=unwrittenSourceRows.filter(r=>!exemptIds.has(Number(r.source_id)));
   unwrittenCacheReady=true;unwrittenLoadedAt=Date.now();
   // 대시보드 초기화 중에는 DOM 전체 목록을 렌더링하지 않습니다.
@@ -5278,6 +5309,7 @@ function renderUnwrittenList(){
    root.querySelectorAll('.unwrittenRow').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button,a,input,select,th,.uw-col-select'))return;can('can_view_staff_sites')&&openDetail(Number(tr.dataset.reportDetail))});
  }else{
    const selected=sanitizeUnwrittenDisplayFields(unwrittenDisplayFields);
+   const contractColorMap=contractPeriodColors(filtered);
    const mobileValue=(r,key)=>{const days=elapsedFromReceipt(r);if(key==='site_name')return r.site_name||'-';if(key==='important')return reportValue(r,16)||'-';if(key==='expiry')return reportValue(r,18)||'-';if(key==='elapsed')return days===null?'-':days+'일';if(key==='corporation')return reportValue(r,24)||'-';if(key==='inspection_type')return reportValue(r,25)||'-';if(key==='receipt')return reportValue(r,27)||'-';if(key==='field_end')return String(r.field_end||reportValue(r,30)||'-');if(key==='field_inspector')return r.field_inspector||reportValue(r,31)||'-';return'-'};
    root.innerHTML=filtered.map(r=>{
     const days=elapsedFromReceipt(r),title=selected.includes('site_name')?esc(r.site_name||'-'):'미작성 현장';
