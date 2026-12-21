@@ -4,7 +4,7 @@
 <title>사내 현장정보 업무포털</title><link rel="stylesheet" href="styles.css?v=20261113-v360">
 <script>
 (function(){
-  const BUILD='20261221-v413';
+  const BUILD='20261221-v414';
   try{
     localStorage.setItem('staffPortalBuild',BUILD);
     // 이전 공개형 PWA/Service Worker가 남아 있더라도 최신 사내포털을 사용하도록 정리합니다.
@@ -1001,11 +1001,11 @@ article[data-contract-period-color="1"]{background-color:#e7f1ff!important}
     <div class="actions"><button id="unwrittenFieldBtn" class="ghost">표시 항목 설정</button><button id="unwrittenRefresh" class="ghost">새로고침</button></div>
   </div>
   <div id="unwrittenSummary" class="unwrittenSummary"></div>
-  <div class="unwrittenOwnerSection">
+  <div class="unwrittenOwnerSection hidden">
     <div class="sectionHead"><h3>담당자별 미작성 건수</h3><small>담당자를 선택하면 아래에 해당 현장만 표시됩니다.</small></div>
     <div id="unwrittenOwners" class="ownerDashboard"></div>
   </div>
-  <div class="unwrittenListSection">
+  <div id="unwrittenListSection" class="unwrittenListSection hidden">
     <div class="sectionHead"><div><h3 id="unwrittenListTitle">미작성 현장 전체</h3><small id="unwrittenListMeta"></small></div><button type="button" id="unwrittenPrint" class="primary" disabled>🖨 목록 인쇄</button></div>
     <div id="unwrittenSelectionControls" class="listPrintSelectionControls">
       <button type="button" id="unwrittenSelectAll" class="ghost" aria-controls="unwrittenList" disabled>전체선택</button>
@@ -1612,7 +1612,7 @@ root.createStaffSchedule=function(deps){
  function move(delta){let y=year,m=month;if(mode==='annual'||(mode==='dashboard'&&dashboardPeriod==='annual'))y+=delta;else{m+=delta;if(m===0){m=12;y--}if(m===13){m=1;y++}}if(y<2000||y>2050)return;year=y;month=m;return load()}
  return {open,load,clear,refreshEmployeeDirectory(){employeeRecords=Array.isArray(deps.employeeOptions?.())?deps.employeeOptions():employeeRecords;if(initialized)render()},openRecord(row){if(!row||!deps.access().view)return;edit(row)}};
 };})(typeof window!=='undefined'?window:globalThis);
-</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V413">(()=>{'use strict';
+</script><script src="monthly-inspection.js?v=20261123-v387"></script><script src="staff-device-access.js?v=20261202-v397"></script><script id="bundled-app-js" data-build="V414">(()=>{'use strict';
 const cfg=window.STAFF_APP_CONFIG, schema=window.STAFF_FIELD_SCHEMA;
 const sb=supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), money=n=>(Number(n||0)).toLocaleString('ko-KR')+'원';
@@ -4803,6 +4803,24 @@ function revealMobileUnwrittenList(){
 }
 function renderUnwrittenDashboardSummary(){
  const summary=$('unwrittenSummary'),owners=$('unwrittenOwners');
+ const listSection=$('unwrittenListSection');
+ const ownerSection=owners.closest('.unwrittenOwnerSection');
+ if(!isAdmin()){
+  ownerSection.classList.add('hidden');
+  owners.innerHTML='';
+  if(!unwrittenCacheReady)return;
+  setUnwrittenListFilter('all','all');
+  const hasAssignments=unwrittenRows.length>0;
+  listSection.classList.toggle('hidden',!hasAssignments);
+  summary.innerHTML=hasAssignments
+   ? `<button type="button" class="unwrittenKpi selected" aria-controls="unwrittenListSection"><span>내 미작성 현장</span><b>${unwrittenRows.length.toLocaleString()}건</b></button>`
+   : '<div class="emptyDashboard" role="status">할당 현장 없음</div>';
+  if(hasAssignments)summary.querySelector('button').onclick=revealMobileUnwrittenList;
+  renderUnwrittenList();
+  return;
+ }
+ ownerSection.classList.remove('hidden');
+ listSection.classList.remove('hidden');
  const ownerMap=new Map();for(const r of unwrittenRows){const n=reportOwnerName(r);ownerMap.set(n,(ownerMap.get(n)||0)+1)}
  const ownerEntries=[...ownerMap.entries()].sort((a,b)=>(a[0]==='미배정'?-1:b[0]==='미배정'?1:b[1]-a[1]||a[0].localeCompare(b[0],'ko')));
  if(unwrittenOwnerFilter!=='all'&&!ownerMap.has(unwrittenOwnerFilter))setUnwrittenListFilter(unwrittenListMode,'all');
@@ -4827,8 +4845,12 @@ async function loadUnwrittenDashboard(force=false){
  // V396: 메인 대시보드에서는 건수만 필요합니다. 모바일에서 숨겨진 대형 목록까지
  // 생성하면 메모리/렌더링 부담으로 세 보고서 KPI가 갱신되지 않을 수 있습니다.
  const showingUnwritten=()=>activePageName()==='unwritten';
- if(showingUnwritten())await loadEmployeeDirectory().catch(()=>[]);
- if(!force&&unwrittenCacheReady&&cacheFresh(unwrittenLoadedAt)){
+ if(showingUnwritten()&&!isAdmin()){
+  $('unwrittenOwners').closest('.unwrittenOwnerSection').classList.add('hidden');
+  $('unwrittenListSection').classList.add('hidden');
+ }
+ if(showingUnwritten()&&isAdmin())await loadEmployeeDirectory().catch(()=>[]);
+ if(!force&&unwrittenCacheReady&&cacheFresh(unwrittenLoadedAt)&&(isAdmin()||!showingUnwritten())){
   if(showingUnwritten())renderUnwrittenDashboardSummary();
   return true;
  }
@@ -4841,6 +4863,7 @@ async function loadUnwrittenDashboard(force=false){
  const current=()=>request===unwrittenRequestSeq&&account===me?.id&&canViewUnwritten();
  const summary=$('unwrittenSummary'),owners=$('unwrittenOwners'),list=$('unwrittenList');
  if(showingUnwritten()){
+  unwrittenCacheReady=false;
   if(summary)summary.innerHTML='<div class="dashLoading">미작성 현황을 불러오는 중...</div>';
   if(owners)owners.innerHTML='';
   if(list)list.innerHTML='';
@@ -5223,6 +5246,7 @@ function filteredUnwrittenRows(){
 }
 function unwrittenResultTitle(){
  const title=unwrittenListMode==='over14'?'파일접수 14일 이상 현장':unwrittenListMode==='over30'?'파일접수 30일 이상 현장':unwrittenListMode==='unassigned'?'문서작성 담당자 미배정 현장':unwrittenListMode==='assigned'?'담당자 지정 · 보고서 미작성 현장':'미작성 현장';
+ if(!isAdmin())return '내 미작성 현장';
  return unwrittenOwnerFilter==='all'?`${title} 전체`:`${unwrittenOwnerFilter} · ${title}`;
 }
 function listPrintCheckboxHtml(row){
